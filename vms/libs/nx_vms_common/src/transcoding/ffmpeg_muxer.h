@@ -49,6 +49,9 @@ public:
      */
     static bool isMoovFormat(const QString& container);
     void setFormatOption(const QString& option, const QString& value);
+    /** Clockwise display rotation written into the video track's matrix when the stream is added;
+     *  lets a stream copy carry a rotation without transcoding. Set before addVideo. */
+    void setVideoRotationDegrees(int degrees) { m_videoRotationDegrees = degrees; }
     AVCodecParameters* getVideoCodecParameters() const;
     AVCodecParameters* getAudioCodecParameters() const;
     AVFormatContext* getFormatContext() const { return m_formatCtx; }
@@ -118,6 +121,7 @@ private:
     nx::media::ffmpeg::IoContextPtr m_ioContext;
 
     QString m_container;
+    int m_videoRotationDegrees = 0;
     TimestampCorrector m_timestampCorrector;
     /** Largest output timestamp handed to the ffmpeg muxer; see rebaseOutputTimestamps(). */
     int64_t m_lastOutputTimestampUs = std::numeric_limits<int64_t>::min();

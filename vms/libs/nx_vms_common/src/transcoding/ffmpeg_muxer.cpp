@@ -3,6 +3,7 @@
 #include "ffmpeg_muxer.h"
 
 extern "C" {
+#include <libavutil/display.h>
 #include <libavutil/opt.h>
 }
 
@@ -199,6 +200,22 @@ bool FfmpegMuxer::addVideo(const AVCodecParameters* codecParameters)
 
     m_videoCodecParameters->sample_aspect_ratio.num = 1;
     m_videoCodecParameters->sample_aspect_ratio.den = 1;
+
+    // Display rotation (clockwise degrees) written into the track's transformation matrix, so a
+    // stream copy can carry a camera's rotation without transcoding.
+    if (m_videoRotationDegrees != 0)
+    {
+        AVPacketSideData* sideData = av_packet_side_data_new(
+            &m_videoCodecParameters->coded_side_data,
+            &m_videoCodecParameters->nb_coded_side_data,
+            AV_PKT_DATA_DISPLAYMATRIX,
+            sizeof(int32_t) * 9,
+            0);
+        if (sideData)
+            av_display_rotation_set((int32_t*) sideData->data, m_videoRotationDegrees);
+        else
+            NX_WARNING(this, "Could not set display rotation %1.", m_videoRotationDegrees);
+    }
 
     videoStream->id = 0;
     videoStream->time_base.num = 1;
