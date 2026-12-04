@@ -180,7 +180,11 @@ bool FfmpegMuxer::addVideo(const AVCodecParameters* codecParameters)
 
     m_videoCodecParameters = videoStream->codecpar;
     avcodec_parameters_copy(m_videoCodecParameters, codecParameters);
-    m_videoCodecParameters->codec_tag = 0; //< Zero tag since mp4 does not support tags.
+    m_videoCodecParameters->codec_tag = 0; //< Clear the source's container-specific tag.
+    // A moov container defaults HEVC to the 'hev1' sample entry, which Apple's decoder rejects;
+    // 'hvc1' (parameter sets carried in hvcC) plays in Safari and Chrome alike.
+    if (m_videoCodecParameters->codec_id == AV_CODEC_ID_HEVC && isMoovFormat(m_container))
+        m_videoCodecParameters->codec_tag = MKTAG('h', 'v', 'c', '1');
 
     if (m_videoCodecParameters->codec_id == AV_CODEC_ID_MJPEG)
     {
