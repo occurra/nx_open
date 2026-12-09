@@ -12,6 +12,7 @@ extern "C" {
 #include <network/tcp_connection_priv.h>
 #include <nx/network/http/custom_headers.h>
 #include <nx/network/websocket/websocket_handshake.h>
+#include <nx/reflect/json/utils.h>
 
 #include "nx_webrtc_ini.h"
 #include "webrtc_session_pool.h"
@@ -178,8 +179,7 @@ AnswerResult Tracker::examineAnswer()
 {
     rapidjson::Document d;
     const auto s = m_buffer.toString();
-    d.Parse(s.data());
-    if (!d.IsObject())
+    if (!nx::reflect::json::parseDocument(s, &d) || !d.IsObject())
         return AnswerResult::noop;
     if (d.HasMember("ice"))
     {

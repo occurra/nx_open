@@ -11,6 +11,7 @@
 
 #include <nx/metric/metrics_storage.h>
 #include <nx/reflect/json.h>
+#include <nx/reflect/json/utils.h>
 #include <rapidjson/document.h>
 #include <rapidjson/stringbuffer.h>
 #include <rapidjson/writer.h>
@@ -195,8 +196,7 @@ static nx::vms::api::StreamIndex parseStreamIndex(const rapidjson::Value& obj)
 void Streamer::onDataChannelString(const std::string& data, int /*streamId*/)
 {
     rapidjson::Document d;
-    d.Parse(data.data());
-    if (!d.IsObject())
+    if (!nx::reflect::json::parseDocument(data, &d) || !d.IsObject())
         return;
 
     nx::Uuid deviceId = parseDeviceId(d);

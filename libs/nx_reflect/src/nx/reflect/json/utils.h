@@ -25,4 +25,12 @@ namespace nx::reflect::json {
 NX_REFLECT_API std::tuple<std::string, DeserializationResult> compactJson(
     const std::string_view json);
 
+/**
+ * Parses the text like rapidjson::Document::Parse, but refuses a text whose arrays and objects
+ * nest deeper than 128 levels: rapidjson parses and walks a document recursively, so a deeper
+ * text can overflow the stack.
+ */
+NX_REFLECT_API DeserializationResult
+    parseDocument(std::string_view json, rapidjson::Document* document);
+
 } // namespace nx::reflect::json

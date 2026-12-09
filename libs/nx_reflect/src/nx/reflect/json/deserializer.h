@@ -685,12 +685,8 @@ DeserializationResult deserialize(
     using namespace rapidjson;
 
     Document document;
-    document.Parse(json.data(), json.size());
-    if (document.HasParseError())
-        return DeserializationResult(
-            false,
-            json_detail::parseErrorToString(document),
-            std::string(json));
+    if (auto result = parseDocument(json, &document); !result)
+        return result;
 
     // Using fully qualified function name to disable ADL.
     return ::nx::reflect::json::deserialize(

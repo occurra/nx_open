@@ -944,4 +944,30 @@ TEST_F(Json, DerivedFromJsonObject)
     testSerialization("{\"foo\":123}", value);
 }
 
+TEST_F(Json, DepthLimit)
+{
+    const auto nested = [](int depth)
+    {
+        return std::string(depth, '[') + std::string(depth, ']');
+    };
+    const auto [compacted, deepest] = json::compactJson(nested(128));
+    ASSERT_TRUE(deepest);
+    ASSERT_EQ(compacted, nested(128));
+    ASSERT_FALSE(std::get<1>(json::compactJson(nested(129))));
+    const std::string bracketsInString = "[\"\\\"" + std::string(200, '[') + "\"]";
+    ASSERT_TRUE(std::get<1>(json::compactJson(bracketsInString)));
+
+    const auto [_, result] = json::deserialize<std::vector<int>>(std::string(1'000'000, '['));
+    ASSERT_FALSE(result);
+    ASSERT_EQ(result.errorDescription, "JSON nesting is too deep");
+    ASSERT_FALSE(std::get<1>(json::compactJson(std::string(1'000'000, '{'))));
+
+    const auto [value, ok] = json::deserialize<std::vector<int>>("[1, 2, 3]");
+    ASSERT_TRUE(ok);
+    ASSERT_EQ(value, std::vector<int>({1, 2, 3}));
+
+    const auto [_2, invalid] = json::deserialize<std::vector<int>>("[1,");
+    ASSERT_EQ(invalid.errorDescription, "Parse error \"ValueInvalid\" at position 3");
+}
+
 } // namespace nx::reflect::test
