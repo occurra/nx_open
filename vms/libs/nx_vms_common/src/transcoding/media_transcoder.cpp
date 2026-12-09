@@ -34,6 +34,7 @@ bool MediaTranscoder::setVideoCodec(
     config.params = params;
     config.quality = quality;
     config.useRealTimeOptimization = m_config.useRealTimeOptimization;
+    config.allowHardwareAcceleration = m_config.allowHardwareAcceleration;
     config.decoderConfig = m_config.decoderConfig;
     config.targetCodecId = codec;
     config.useMultiThreadEncode = nx::transcoding::useMultiThreadEncode(codec, resolution);

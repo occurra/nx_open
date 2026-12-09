@@ -573,7 +573,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1000, 84))},
+            /*targetCoords*/ QPoint(1000, 583))},
     TestParams{
         When(
             CameraProjection::equidistant,
@@ -583,7 +583,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1107, 64))},
+            /*targetCoords*/ QPoint(922, 607))},
     TestParams{
         When(
             CameraProjection::equidistant,
@@ -593,7 +593,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(422, 414))},
+            /*targetCoords*/ QPoint(1290, 543))},
     TestParams{
         When(
             CameraProjection::equidistant,
@@ -603,7 +603,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(409, 358))},
+            /*targetCoords*/ QPoint(1308, 592))},
 
     // Rectilinear view, Stereographic fisheye lens, Table mount.
     TestParams{
@@ -615,7 +615,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1000, 117))},
+            /*targetCoords*/ QPoint(1000, 566))},
     TestParams{
         When(
             CameraProjection::stereographic,
@@ -625,7 +625,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1100, 90))},
+            /*targetCoords*/ QPoint(938, 585))},
     TestParams{
         When(
             CameraProjection::stereographic,
@@ -635,7 +635,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(499, 426))},
+            /*targetCoords*/ QPoint(1233, 535))},
     TestParams{
         When(
             CameraProjection::stereographic,
@@ -645,7 +645,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(480, 375))},
+            /*targetCoords*/ QPoint(1250, 575))},
 
     // Rectilinear view, Equisolid fisheye lens, Table mount.
     TestParams{
@@ -657,7 +657,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1000, 70))},
+            /*targetCoords*/ QPoint(1000, 592))},
     TestParams{
         When(
             CameraProjection::equisolid,
@@ -667,7 +667,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1109, 53))},
+            /*targetCoords*/ QPoint(914, 618))},
     TestParams{
         When(
             CameraProjection::equisolid,
@@ -677,7 +677,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(386, 409))},
+            /*targetCoords*/ QPoint(1318, 547))},
     TestParams{
         When(
             CameraProjection::equisolid,
@@ -687,7 +687,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(378, 350))},
+            /*targetCoords*/ QPoint(1337, 601))},
 
     // Equirectangular view (180 degrees), Equidistant fisheye lens, Table mount.
     TestParams{
@@ -699,7 +699,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1058, 79),
+            /*targetCoords*/ QPoint(1058, 864),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -710,7 +710,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1167, 62),
+            /*targetCoords*/ QPoint(949, 880),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -721,7 +721,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(445, 390),
+            /*targetCoords*/ QPoint(609, 694),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -732,7 +732,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(435, 344),
+            /*targetCoords*/ QPoint(523, 675),
             /*targetFrameSize*/ QSize(2032, 1018))},
 
     // Equirectangular view (180 degrees), Stereographic fisheye lens, Table mount.
@@ -745,7 +745,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1058, 110),
+            /*targetCoords*/ QPoint(1058, 833),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -756,7 +756,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1160, 88),
+            /*targetCoords*/ QPoint(956, 855),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -767,7 +767,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(527, 401),
+            /*targetCoords*/ QPoint(669, 664),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -778,7 +778,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(511, 359),
+            /*targetCoords*/ QPoint(588, 650),
             /*targetFrameSize*/ QSize(2032, 1018))},
 
     // Equirectangular view (180 degrees), Equisolid fisheye lens, Table mount.
@@ -791,7 +791,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1058, 66),
+            /*targetCoords*/ QPoint(1058, 877),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -802,7 +802,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1170, 52),
+            /*targetCoords*/ QPoint(947, 891),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -813,7 +813,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(408, 385),
+            /*targetCoords*/ QPoint(582, 707),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -824,7 +824,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(401, 337),
+            /*targetCoords*/ QPoint(494, 686),
             /*targetFrameSize*/ QSize(2032, 1018))},
 
     // Equirectangular view (360 degrees), Equidistant fisheye lens, Table mount.
@@ -837,7 +837,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1500, 56),
+            /*targetCoords*/ QPoint(1500, 611),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -848,7 +848,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1650, 51),
+            /*targetCoords*/ QPoint(1349, 616),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -859,7 +859,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(630, 276),
+            /*targetCoords*/ QPoint(863, 491),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -870,7 +870,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(642, 246),
+            /*targetCoords*/ QPoint(763, 473),
             /*targetFrameSize*/ QSize(2880, 720))},
 
     // Equirectangular view (360 degrees), Stereographic fisheye lens, Table mount.
@@ -883,7 +883,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1500, 78),
+            /*targetCoords*/ QPoint(1500, 589),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -894,7 +894,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1640, 71),
+            /*targetCoords*/ QPoint(1360, 596),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -905,7 +905,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(747, 284),
+            /*targetCoords*/ QPoint(949, 469),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -916,7 +916,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(752, 257),
+            /*targetCoords*/ QPoint(858, 455),
             /*targetFrameSize*/ QSize(2880, 720))},
 
     // Equirectangular view (360 degrees), Equisolid fisheye lens, Table mount.
@@ -929,7 +929,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1500, 46),
+            /*targetCoords*/ QPoint(1500, 620),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -940,7 +940,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1655, 43),
+            /*targetCoords*/ QPoint(1345, 624),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -951,7 +951,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(578, 272),
+            /*targetCoords*/ QPoint(825, 500),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -962,7 +962,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(593, 241),
+            /*targetCoords*/ QPoint(721, 481),
             /*targetFrameSize*/ QSize(2880, 720))},
 
     // Rectilinear view, Equidistant fisheye lens, Ceiling mount.
@@ -975,7 +975,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1000, 84))},
+            /*targetCoords*/ QPoint(1000, 583))},
     TestParams{
         When(
             CameraProjection::equidistant,
@@ -985,7 +985,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(903, 110))},
+            /*targetCoords*/ QPoint(1076, 559))},
     TestParams{
         When(
             CameraProjection::equidistant,
@@ -995,7 +995,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(422, 414))},
+            /*targetCoords*/ QPoint(1290, 543))},
     TestParams{
         When(
             CameraProjection::equidistant,
@@ -1005,7 +1005,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(443, 467))},
+            /*targetCoords*/ QPoint(1267, 495))},
 
     // Rectilinear view, Stereographic fisheye lens, Ceiling mount.
     TestParams{
@@ -1017,7 +1017,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1000, 117))},
+            /*targetCoords*/ QPoint(1000, 566))},
     TestParams{
         When(
             CameraProjection::stereographic,
@@ -1027,7 +1027,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(912, 148))},
+            /*targetCoords*/ QPoint(1060, 547))},
     TestParams{
         When(
             CameraProjection::stereographic,
@@ -1037,7 +1037,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(499, 426))},
+            /*targetCoords*/ QPoint(1233, 535))},
     TestParams{
         When(
             CameraProjection::stereographic,
@@ -1047,7 +1047,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(524, 472))},
+            /*targetCoords*/ QPoint(1214, 496))},
 
     // Rectilinear view, Equisolid fisheye lens, Ceiling mount.
     TestParams{
@@ -1059,7 +1059,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1000, 70))},
+            /*targetCoords*/ QPoint(1000, 592))},
     TestParams{
         When(
             CameraProjection::equisolid,
@@ -1069,7 +1069,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(899, 94))},
+            /*targetCoords*/ QPoint(1085, 565))},
     TestParams{
         When(
             CameraProjection::equisolid,
@@ -1079,7 +1079,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(386, 409))},
+            /*targetCoords*/ QPoint(1318, 547))},
     TestParams{
         When(
             CameraProjection::equisolid,
@@ -1089,7 +1089,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(405, 465))},
+            /*targetCoords*/ QPoint(1294, 494))},
 
     // Equirectangular view (180 degrees), Equidistant fisheye lens, Ceiling mount.
     TestParams{
@@ -1101,7 +1101,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1058, 79),
+            /*targetCoords*/ QPoint(1058, 864),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -1112,7 +1112,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(960, 101),
+            /*targetCoords*/ QPoint(949, 880),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -1123,7 +1123,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(445, 390),
+            /*targetCoords*/ QPoint(609, 694),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -1134,7 +1134,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(468, 433),
+            /*targetCoords*/ QPoint(523, 675),
             /*targetFrameSize*/ QSize(2032, 1018))},
 
     // Equirectangular view (180 degrees), Stereographic fisheye lens, Ceiling mount.
@@ -1147,7 +1147,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1058, 110),
+            /*targetCoords*/ QPoint(1058, 833),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -1158,7 +1158,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(969, 137),
+            /*targetCoords*/ QPoint(956, 855),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -1169,7 +1169,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(527, 401),
+            /*targetCoords*/ QPoint(669, 664),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -1180,7 +1180,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(554, 438),
+            /*targetCoords*/ QPoint(588, 650),
             /*targetFrameSize*/ QSize(2032, 1018))},
 
     // Equirectangular view (180 degrees), Equisolid fisheye lens, Ceiling mount.
@@ -1193,7 +1193,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1058, 66),
+            /*targetCoords*/ QPoint(1058, 877),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -1204,7 +1204,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(956, 86),
+            /*targetCoords*/ QPoint(947, 891),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -1215,7 +1215,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(408, 385),
+            /*targetCoords*/ QPoint(582, 707),
             /*targetFrameSize*/ QSize(2032, 1018))},
     TestParams{
         When(
@@ -1226,7 +1226,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(429, 430),
+            /*targetCoords*/ QPoint(494, 686),
             /*targetFrameSize*/ QSize(2032, 1018))},
 
     // Equirectangular view (360 degrees), Equidistant fisheye lens, Ceiling mount.
@@ -1239,7 +1239,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1500, 56),
+            /*targetCoords*/ QPoint(1500, 611),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -1250,7 +1250,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1357, 65),
+            /*targetCoords*/ QPoint(1349, 616),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -1261,7 +1261,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(630, 276),
+            /*targetCoords*/ QPoint(863, 491),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -1272,7 +1272,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(635, 305),
+            /*targetCoords*/ QPoint(763, 473),
             /*targetFrameSize*/ QSize(2880, 720))},
 
     // Equirectangular view (360 degrees), Stereographic fisheye lens, Ceiling mount.
@@ -1285,7 +1285,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1500, 78),
+            /*targetCoords*/ QPoint(1500, 589),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -1296,7 +1296,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1369, 88),
+            /*targetCoords*/ QPoint(1360, 596),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -1307,7 +1307,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(747, 284),
+            /*targetCoords*/ QPoint(949, 469),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -1318,7 +1318,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(756, 309),
+            /*targetCoords*/ QPoint(858, 455),
             /*targetFrameSize*/ QSize(2880, 720))},
 
     // Equirectangular view (360 degrees), Equisolid fisheye lens, Ceiling mount.
@@ -1331,7 +1331,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1500, 46),
+            /*targetCoords*/ QPoint(1500, 620),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -1342,7 +1342,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 0,
             /*viewAngleDegrees*/ QPointF(0, 15)),
         Expect(
-            /*targetCoords*/ QPoint(1351, 55),
+            /*targetCoords*/ QPoint(1345, 624),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -1353,7 +1353,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(578, 272),
+            /*targetCoords*/ QPoint(825, 500),
             /*targetFrameSize*/ QSize(2880, 720))},
     TestParams{
         When(
@@ -1364,7 +1364,7 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*cameraRollDegrees*/ 45,
             /*viewAngleDegrees*/ QPointF(120, 30)),
         Expect(
-            /*targetCoords*/ QPoint(580, 303),
+            /*targetCoords*/ QPoint(721, 481),
             /*targetFrameSize*/ QSize(2880, 720))},
 
     // Rectilinear view, 360VR panoramic camera.

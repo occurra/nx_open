@@ -2,6 +2,9 @@
 
 #include "ffmpeg_video_transcoder.h"
 
+#include <algorithm>
+#include <vector>
+
 #include <QtCore/QThread>
 
 #include <decoders/video/ffmpeg_video_decoder.h>
@@ -28,6 +31,29 @@ namespace {
 const static qint64 OPTIMIZATION_BEGIN_FRAME = 10;
 const static qint64 OPTIMIZATION_MOVING_AVERAGE_RATE = 90;
 static const int kMaxDroppedFrames = 5;
+
+// Encoders to try, in order, for one target codec. AV1 prefers the hardware NVIDIA encoder (only
+// when hardware acceleration is allowed), then the fast SVT-AV1 software encoder; a hardware
+// encoder that cannot open (no device) falls through to the next. Any other codec uses ffmpeg's
+// default encoder for the id.
+std::vector<const AVCodec*> encoderCandidates(AVCodecID codecId, bool allowHardwareAcceleration)
+{
+    std::vector<const AVCodec*> candidates;
+    const auto add =
+        [&candidates](const AVCodec* codec)
+        {
+            if (codec && std::find(candidates.begin(), candidates.end(), codec) == candidates.end())
+                candidates.push_back(codec);
+        };
+    if (codecId == AV_CODEC_ID_AV1)
+    {
+        if (allowHardwareAcceleration)
+            add(avcodec_find_encoder_by_name("av1_nvenc"));
+        add(avcodec_find_encoder_by_name("libsvtav1"));
+    }
+    add(avcodec_find_encoder(codecId));
+    return candidates;
+}
 
 } // namespace
 
@@ -165,13 +191,25 @@ bool QnFfmpegVideoTranscoder::open(const QnConstCompressedVideoDataPtr& video)
     if (!prepareFilters(m_config.targetCodecId, video))
         return false;
 
-    const AVCodec* avCodec = avcodec_find_encoder(m_config.targetCodecId);
-    if (avCodec == 0)
+    const auto candidates =
+        encoderCandidates(m_config.targetCodecId, m_config.allowHardwareAcceleration);
+    if (candidates.empty())
     {
         NX_WARNING(this, "Could not find encoder for codec %1.", m_config.targetCodecId);
         return false;
     }
+    for (const AVCodec* avCodec: candidates)
+    {
+        if (openEncoder(avCodec))
+            return true;
+        close(); //< Drop a half-built context before trying the next candidate.
+    }
+    NX_WARNING(this, "Could not open any encoder for codec %1.", m_config.targetCodecId);
+    return false;
+}
 
+bool QnFfmpegVideoTranscoder::openEncoder(const AVCodec* avCodec)
+{
     m_encoderCtx = avcodec_alloc_context3(avCodec);
     m_encoderCtx->codec_type = AVMEDIA_TYPE_VIDEO;
     m_encoderCtx->codec_id = m_config.targetCodecId;
@@ -237,8 +275,7 @@ bool QnFfmpegVideoTranscoder::open(const QnConstCompressedVideoDataPtr& video)
 
     if (avcodec_open2(m_encoderCtx, avCodec, options) < 0)
     {
-        NX_WARNING(this, "Could not initialize video encoder.");
-        close();
+        NX_WARNING(this, "Could not open the %1 encoder.", avCodec->name);
         return false;
     }
 

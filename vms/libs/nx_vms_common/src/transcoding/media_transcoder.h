@@ -22,6 +22,8 @@ public:
         bool useRealTimeOptimization = false;
         // Set this to true if stream will mux into RTP.
         bool rtpContatiner = false;
+        // Allow a hardware encoder when one is available (gated by the server's useHwDecoder).
+        bool allowHardwareAcceleration = true;
         DecoderConfig decoderConfig;
     };
 

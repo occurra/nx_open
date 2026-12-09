@@ -227,6 +227,9 @@ int suggestBitrate(
             codecFactor = 1.2f;
         else if (strcmp(codecName, "libopenh264") == 0)
             codecFactor = 4.0f;
+        // AV1 reaches the same quality as H.264 at a markedly lower bitrate.
+        else if (strstr(codecName, "av1") != nullptr)
+            codecFactor = 0.6f;
     }
 
     int result = hiEnd * resolutionFactor * codecFactor;

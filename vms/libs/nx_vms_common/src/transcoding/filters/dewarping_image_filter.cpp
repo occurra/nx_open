@@ -296,9 +296,7 @@ void QnDewarpingImageFilter::updateDewarpingParameters(qreal aspectRatio)
     {
         // Fisheye.
 
-        const float cameraRoll = float(
-            qDegreesToRadians(m_mediaParams.fovRot)
-            - (isHorizontal ? 0.0 : (m_itemParams.xAngle - M_PI)));
+        const float cameraRoll = float(qDegreesToRadians(m_mediaParams.fovRot));
 
         const float rollSin = sinf(cameraRoll);
         const float rollCos = cosf(cameraRoll);
@@ -351,28 +349,57 @@ void QnDewarpingImageFilter::updateDewarpingParameters(qreal aspectRatio)
     {
         // Rectilinear view projection.
 
-        const auto yAngle = isHorizontal
-            ? m_itemParams.yAngle
-            : m_itemParams.yAngle - M_PI / 2.0 - m_itemParams.fov / (2.0 * aspectRatio);
-
         const float kx = float(2.0 * tan(m_itemParams.fov / 2.0));
         const float ky = float(kx / m_mediaParams.hStretch);
 
-        const float sinX = sinf(float(xAngle));
-        const float cosX = cosf(float(xAngle));
-        const float sinY = sinf(float(yAngle));
-        const float cosY = cosf(float(yAngle));
+        if (isHorizontal)
+        {
+            const float sinX = sinf(float(m_itemParams.xAngle));
+            const float cosX = cosf(float(m_itemParams.xAngle));
+            const float sinY = sinf(float(m_itemParams.yAngle));
+            const float cosY = cosf(float(m_itemParams.yAngle));
 
-        const float unprojectionTransform[9]{
-            cosX * kx,
-            sinX * sinY * ky,
-            sinX * cosY,
-            -sinX * kx,
-            cosX * sinY * ky,
-            cosX * cosY,
-            0.0f,
-            cosY * ky,
-            -sinY};
+            const float unprojectionTransform[9]{
+                cosX * kx,
+                sinX * sinY * ky,
+                sinX * cosY,
+                -sinX * kx,
+                cosX * sinY * ky,
+                cosX * cosY,
+                0.0f,
+                cosY * ky,
+                -sinY};
+
+            m_unprojectionTransform = QMatrix3x3(unprojectionTransform);
+        }
+        else
+        {
+            // A ceiling or table dome: xAngle is the azimuth around the lens axis (nadir) and
+            // yAngle the tilt off it. The view direction rotates, the image does not roll, so the
+            // horizon stays level as the operator looks toward a wall. The screen right and up
+            // columns are negated for a ceiling lens, which points down so its raw image is upside
+            // down; a table lens points up and needs no flip.
+            const float faceSign =
+                m_mediaParams.viewMode == dewarping::FisheyeCameraMount::table ? 1.0f : -1.0f;
+
+            const float sinP = sinf(float(m_itemParams.xAngle));
+            const float cosP = cosf(float(m_itemParams.xAngle));
+            const float sinT = sinf(float(m_itemParams.yAngle));
+            const float cosT = cosf(float(m_itemParams.yAngle));
+
+            const float unprojectionTransform[9]{
+                faceSign * cosP * kx,
+                faceSign * cosT * sinP * ky,
+                sinT * sinP,
+                0.0f,
+                -faceSign * sinT * ky,
+                cosT,
+                -faceSign * sinP * kx,
+                faceSign * cosT * cosP * ky,
+                sinT * cosP};
+
+            m_unprojectionTransform = QMatrix3x3(unprojectionTransform);
+        }
 
         const float viewTransform[9]{
             1.0f / float(maxX),
@@ -380,20 +407,12 @@ void QnDewarpingImageFilter::updateDewarpingParameters(qreal aspectRatio)
             -0.5f,
             0.0f,
             1.0f / float(maxY * scaledAspectRatio),
-            float(-yPos / scaledAspectRatio),
+            float(-0.5 / scaledAspectRatio),
             0.0f,
             0.0f,
             1.0f};
 
         m_viewTransform = QMatrix3x3(viewTransform);
-        m_unprojectionTransform = QMatrix3x3(unprojectionTransform);
-    }
-
-    if (!isSpherical && m_mediaParams.viewMode == dewarping::FisheyeCameraMount::ceiling)
-    {
-        static const float
-            kViewportRotate180[9]{-1, 0, 1, 0, -1, 1, 0, 0, 1}; //< Around {0.5, 0.5}
-        m_viewTransform = m_viewTransform * QMatrix3x3(kViewportRotate180);
     }
 }
 

@@ -27,6 +27,9 @@ public:
         bool useMultiThreadEncode = false;
         bool useRealTimeOptimization = false;
         bool disableTranscoding = false;
+        // Allow a hardware encoder (and decoder) when one is available; the server gates this on
+        // the useHwDecoder setting. When off, only software encoders are used.
+        bool allowHardwareAcceleration = true;
         DecoderConfig decoderConfig;
     };
 
@@ -76,6 +79,10 @@ private:
         const QnConstCompressedVideoDataPtr& video,
         QnAbstractMediaDataPtr* const result);
     bool prepareFilters(AVCodecID dstCodec, const QnConstCompressedVideoDataPtr& video);
+    // Builds and opens the encoder context for one candidate codec. Returns false (without leaving
+    // the context open) if it cannot open - e.g. a hardware encoder on a host with no device - so
+    // the caller can fall back to the next candidate.
+    bool openEncoder(const AVCodec* avCodec);
     std::pair<uint32_t, QnFfmpegVideoDecoder*> getDecoder(
         const QnConstCompressedVideoDataPtr& video);
 
