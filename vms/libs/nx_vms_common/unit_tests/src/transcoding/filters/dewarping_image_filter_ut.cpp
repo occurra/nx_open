@@ -161,7 +161,8 @@ protected:
 
         QnDewarpingImageFilter::setParameters(mediaData, viewData);
         m_viewSize = updatedResolution(when.frameSize);
-        updateDewarpingParameters(QnAspectRatio(when.frameSize).toFloat());
+        updateDewarpingParameters(
+            QnAspectRatio(when.frameSize).toFloat(), QnAspectRatio(m_viewSize).toFloat());
     }
 
     QPoint transformed(const QPoint& viewCoord) const
@@ -1377,15 +1378,15 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*panoFactor*/ 1,
             /*sourceCoords*/ QPoint(960, 540)),
         Expect(
-            /*targetCoords*/ QPoint(960, 542),
-            /*targetFrameSize*/ QSize(1920, 1086))},
+            /*targetCoords*/ QPoint(740, 692),
+            /*targetFrameSize*/ QSize(1440, 1448))},
     TestParams{
         When(
             /*panoFactor*/ 1,
             /*sourceCoords*/ QPoint(480, 810)),
         Expect(
-            /*targetCoords*/ QPoint(919, 565),
-            /*targetFrameSize*/ QSize(1920, 1086))},
+            /*targetCoords*/ QPoint(700, 738),
+            /*targetFrameSize*/ QSize(1440, 1448))},
     TestParams{
         When(
             /*panoFactor*/ 1,
@@ -1393,8 +1394,8 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*horizonCorrectionDegrees*/ QPointF(80, -50),
             /*viewAngleDegrees*/ QPointF(-40, 30)),
         Expect(
-            /*targetCoords*/ QPoint(949, 788),
-            /*targetFrameSize*/ QSize(1920, 1086))},
+            /*targetCoords*/ QPoint(707, 1000),
+            /*targetFrameSize*/ QSize(1440, 1448))},
     TestParams{
         When(
             /*panoFactor*/ 1,
@@ -1402,8 +1403,8 @@ static const std::vector<TestParams> kDewarpingImageFilterTestParams({
             /*horizonCorrectionDegrees*/ QPointF(80, -50),
             /*viewAngleDegrees*/ QPointF(-40, 30)),
         Expect(
-            /*targetCoords*/ QPoint(946, 839),
-            /*targetFrameSize*/ QSize(1920, 1086))},
+            /*targetCoords*/ QPoint(707, 1094),
+            /*targetFrameSize*/ QSize(1440, 1448))},
 
     // Equirectangular view (180 degrees), 360VR panoramic camera.
     TestParams{

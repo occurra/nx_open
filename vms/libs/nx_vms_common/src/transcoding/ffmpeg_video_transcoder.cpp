@@ -263,7 +263,16 @@ bool QnFfmpegVideoTranscoder::openEncoder(const AVCodec* avCodec)
         }
         else
         {
-            options.set(it.key().constData(), it.value().toByteArray().constData(), 0);
+            // "<encoder>:<option>" belongs to that encoder alone: the candidates accept
+            // different options, and a stray value must not spoil another one's try-open.
+            QByteArray key = it.key();
+            if (const auto separator = key.indexOf(':'); separator != -1)
+            {
+                if (QLatin1String(avCodec->name) != QLatin1String(key.left(separator)))
+                    continue;
+                key = key.mid(separator + 1);
+            }
+            options.set(key.constData(), it.value().toByteArray().constData(), 0);
         }
     }
 
@@ -320,19 +329,26 @@ int QnFfmpegVideoTranscoder::transcodePacket(
     return 0;
 }
 
-std::pair<uint32_t, QnFfmpegVideoDecoder*> QnFfmpegVideoTranscoder::getDecoder(
+std::pair<uint32_t, QnAbstractVideoDecoder*> QnFfmpegVideoTranscoder::getDecoder(
     const QnConstCompressedVideoDataPtr& video)
 {
-    QnFfmpegVideoDecoder* decoder = nullptr;
     if (video)
     {
         auto decoderIter = m_videoDecoders.find(video->channelNumber);
         if (decoderIter != m_videoDecoders.end())
             return std::make_pair(decoderIter->first, decoderIter->second.get());
 
-        decoder = new QnFfmpegVideoDecoder(m_config.decoderConfig, m_metrics, video);
-        m_videoDecoders[video->channelNumber].reset(decoder);
-        return std::make_pair(video->channelNumber, decoder);
+        std::unique_ptr<QnAbstractVideoDecoder> decoder;
+        if (m_config.createVideoDecoder)
+            decoder = m_config.createVideoDecoder(video);
+        if (!decoder)
+        {
+            decoder = std::make_unique<QnFfmpegVideoDecoder>(
+                m_config.decoderConfig, m_metrics, video);
+        }
+        auto* raw = decoder.get();
+        m_videoDecoders[video->channelNumber] = std::move(decoder);
+        return std::make_pair(video->channelNumber, raw);
     }
     else
     {
@@ -379,6 +395,17 @@ int QnFfmpegVideoTranscoder::transcodePacketImpl(
     CLVideoDecoderOutputPtr decodedFrame(new CLVideoDecoderOutput());
     if (!decoder->decode(video, decodedFrame.data()))
         return 0; // ignore decode error
+
+    // A hardware decoder yields a GPU surface; the filters and the scaler read system memory.
+    if (decodedFrame->memoryType() == MemoryType::VideoMemory)
+    {
+        decodedFrame = decodedFrame->toSystemMemory();
+        if (!decodedFrame)
+        {
+            NX_WARNING(this, "Failed to download a decoded frame from the GPU");
+            return 0;
+        }
+    }
 
     if (decodedFrame->pkt_dts < m_config.startTimeUs)
         return 0; // Ignore frames before start time.

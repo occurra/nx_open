@@ -15,7 +15,6 @@ using namespace nx::vms::api;
 
 namespace {
 
-static constexpr auto k360VRAspectRatio = 16.0f / 9.0f;
 static constexpr auto kFloatPi = std::numbers::pi_v<float>;
 
 QVector3D operator*(const QMatrix3x3& m, const QVector3D& v)
@@ -245,7 +244,10 @@ CLVideoDecoderOutputPtr QnDewarpingImageFilter::updateImage(
     return outputFrame;
 }
 
-void QnDewarpingImageFilter::updateDewarpingParameters(qreal aspectRatio)
+// sourceAspect is the source frame's shape and feeds the sampling transforms; viewAspect is
+// the output window's shape and feeds the view transform. They differ when the dewarped window
+// is not the source frame, e.g. the square window of a 360 sphere.
+void QnDewarpingImageFilter::updateDewarpingParameters(qreal sourceAspect, qreal viewAspect)
 {
     const bool isPanoramic = m_itemParams.panoFactor > 1;
 
@@ -255,7 +257,8 @@ void QnDewarpingImageFilter::updateDewarpingParameters(qreal aspectRatio)
 
     const qreal yPos = isHorizontal ? 0.5 : 1.0;
 
-    const auto scaledAspectRatio = aspectRatio / m_mediaParams.hStretch;
+    const auto scaledAspectRatio = viewAspect / m_mediaParams.hStretch;
+    const auto sourceScaledAspect = sourceAspect / m_mediaParams.hStretch;
 
     // The source is sampled with the Y axis flipped (see transformed()). The dome unprojection
     // absorbs the flip in its faceSign columns; the horizontal view flips its vertical axis here.
@@ -284,7 +287,7 @@ void QnDewarpingImageFilter::updateDewarpingParameters(qreal aspectRatio)
             0.0f,
             centerX,
             0.0f,
-            float(centerY / kFloatPi * aspectRatio),
+            float(centerY / kFloatPi * sourceAspect),
             centerY,
             0.0f,
             0.0f,
@@ -313,7 +316,7 @@ void QnDewarpingImageFilter::updateDewarpingParameters(qreal aspectRatio)
             0.0f,
             float(maxX * m_mediaParams.xCenter),
             0.0f,
-            float(maxY * m_mediaParams.radius * scaledAspectRatio),
+            float(maxY * m_mediaParams.radius * sourceScaledAspect),
             float(maxY * m_mediaParams.yCenter),
             0.0f,
             0.0f,
@@ -441,9 +444,10 @@ QPointF QnDewarpingImageFilter::transformed(int x, int y, const QSize& imageSize
 void QnDewarpingImageFilter::updateTransformMap(
     const QSize& imageSize,
     int plane,
-    qreal aspectRatio)
+    qreal sourceAspect)
 {
-    updateDewarpingParameters(aspectRatio);
+    updateDewarpingParameters(
+        sourceAspect, imageSize.height() > 0 ? qreal(imageSize.width()) / imageSize.height() : 1);
 
     m_transform[plane] = PointsVector(imageSize.width() * imageSize.height());
     auto dstIt = m_transform[plane].begin();
@@ -534,9 +538,7 @@ QSize QnDewarpingImageFilter::getOptimalSize(
     }
 
     const int square = srcResolution.width() * srcResolution.height();
-    const float aspect = mediaParamsParams.is360VR() && itemParamsParams.panoFactor == 1
-        ? k360VRAspectRatio
-        : itemParamsParams.panoFactor;
+    const float aspect = itemParamsParams.panoFactor;
 
     const int x = int(sqrt(square * aspect) + 0.5f);
     const int y = int(x / aspect + 0.5f);

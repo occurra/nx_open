@@ -34,11 +34,11 @@ public:
     static quint8 getPixel(quint8* buffer, int stride, float x, float y, int width, int height);
 
 protected: //< For unit tests.
-    void updateDewarpingParameters(qreal aspectRatio);
+    void updateDewarpingParameters(qreal sourceAspect, qreal viewAspect);
     QPointF transformed(int x, int y, const QSize& imageSize) const;
 
 private:
-    void updateTransformMap(const QSize& imageSize, int plane, qreal aspectRatio);
+    void updateTransformMap(const QSize& imageSize, int plane, qreal sourceAspect);
 
     static QSize getOptimalSize(
         const QSize& srcResolution,

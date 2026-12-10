@@ -53,6 +53,9 @@ namespace QnCodecParams {
 
 typedef QMap<QByteArray, QVariant> Value;
 
+// Any other key goes to the encoder as an AVOption. A key of the form "<encoder>:<option>",
+// e.g. "libsvtav1:preset", reaches only the encoder of that name: the open-candidates accept
+// different options, and a stray value must not spoil another one's try-open.
 static const QByteArray quality("quality");
 static const QByteArray qmin("qmin");
 static const QByteArray qmax("qmax");

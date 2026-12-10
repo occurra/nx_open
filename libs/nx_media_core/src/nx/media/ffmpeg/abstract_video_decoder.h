@@ -18,6 +18,8 @@ class QGLContext;
 struct DecoderConfig
 {
     MultiThreadDecodePolicy mtDecodePolicy = MultiThreadDecodePolicy::autoDetect;
+    /** The ceiling of the decoder's threads; a file export raises it to fill the machine. */
+    int maxDecodeThreads = kMaxDecodeThread;
     bool forceGrayscaleDecoding =
         false; //< Force grayscale decoding if true. Don't change current value if false.
     bool forceRgbaFormat = false; //< Forces YUV -> RGB conversion on decoder thread.

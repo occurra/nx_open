@@ -27,8 +27,12 @@ public:
         // The ceiling of the software encoder's threads: enough to keep a live transcode
         // real-time, small enough to run many at once; a file export raises it to fill the
         // machine.
-        int maxEncoderThreads = 6;
+        int maxEncoderThreads = 4;
         DecoderConfig decoderConfig;
+        // Supplies the video decoder, e.g. the server's hardware-capable factory. An empty
+        // function, or a null result, takes the built-in software decoder with decoderConfig.
+        std::function<std::unique_ptr<QnAbstractVideoDecoder>(
+            const QnConstCompressedVideoDataPtr& firstPacket)> createVideoDecoder;
     };
 
 public:

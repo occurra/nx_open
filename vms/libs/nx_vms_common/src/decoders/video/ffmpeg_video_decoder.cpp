@@ -67,7 +67,7 @@ void QnFfmpegVideoDecoder::determineOptimalThreadType(const QnConstCompressedVid
     // AVCodecContext->delay to more than 0 and does not output frames on single call
     // decode(without flushing).
     if (m_useMtDecoding && !isImage(data))
-        m_context->thread_count = std::min(kMaxDecodeThread, av_cpu_count());
+        m_context->thread_count = std::min(m_config.maxDecodeThreads, av_cpu_count());
     else
         m_context->thread_count = 1; //< Turn off multi thread decoding.
 

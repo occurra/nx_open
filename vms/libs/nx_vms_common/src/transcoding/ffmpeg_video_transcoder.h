@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <functional>
 #include <map>
 #include <memory>
 
@@ -28,13 +29,17 @@ public:
         // The ceiling of the software encoder's threads: enough to keep a live transcode
         // real-time, small enough to run many at once; a file export raises it to fill the
         // machine.
-        int maxEncoderThreads = 6;
+        int maxEncoderThreads = 4;
         bool useRealTimeOptimization = false;
         bool disableTranscoding = false;
         // Allow a hardware encoder (and decoder) when one is available; the server gates this on
         // the useHwDecoder setting. When off, only software encoders are used.
         bool allowHardwareAcceleration = true;
         DecoderConfig decoderConfig;
+        // Supplies the video decoder, e.g. the server's hardware-capable factory. An empty
+        // function, or a null result, takes the built-in software decoder with decoderConfig.
+        std::function<std::unique_ptr<QnAbstractVideoDecoder>(
+            const QnConstCompressedVideoDataPtr& firstPacket)> createVideoDecoder;
     };
 
     struct Config: public TranscodePolicy
@@ -87,13 +92,13 @@ private:
     // the context open) if it cannot open - e.g. a hardware encoder on a host with no device - so
     // the caller can fall back to the next candidate.
     bool openEncoder(const AVCodec* avCodec);
-    std::pair<uint32_t, QnFfmpegVideoDecoder*> getDecoder(
+    std::pair<uint32_t, QnAbstractVideoDecoder*> getDecoder(
         const QnConstCompressedVideoDataPtr& video);
 
 private:
     const Config m_config;
     uint32_t m_lastFlushedDecoder = 0;
-    std::map<uint32_t, std::unique_ptr<QnFfmpegVideoDecoder>> m_videoDecoders;
+    std::map<uint32_t, std::unique_ptr<QnAbstractVideoDecoder>> m_videoDecoders;
     nx::core::transcoding::FilterChainPtr m_filters;
     QSize m_outputResolutionLimit;
     QSize m_targetResolution;

@@ -37,6 +37,7 @@ bool MediaTranscoder::setVideoCodec(
     config.allowHardwareAcceleration = m_config.allowHardwareAcceleration;
     config.maxEncoderThreads = m_config.maxEncoderThreads;
     config.decoderConfig = m_config.decoderConfig;
+    config.createVideoDecoder = m_config.createVideoDecoder;
     config.targetCodecId = codec;
     // An empty output resolution means "as the source": the thread gate must judge the real
     // frame size, not the empty placeholder.
