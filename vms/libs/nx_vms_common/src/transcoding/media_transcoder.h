@@ -24,6 +24,10 @@ public:
         bool rtpContatiner = false;
         // Allow a hardware encoder when one is available (gated by the server's useHwDecoder).
         bool allowHardwareAcceleration = true;
+        // The ceiling of the software encoder's threads: enough to keep a live transcode
+        // real-time, small enough to run many at once; a file export raises it to fill the
+        // machine.
+        int maxEncoderThreads = 6;
         DecoderConfig decoderConfig;
     };
 

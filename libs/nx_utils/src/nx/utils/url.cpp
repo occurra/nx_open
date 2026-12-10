@@ -342,9 +342,9 @@ bool Url::hasQueryItem(const QString& key) const
     return QUrlQuery(m_url).hasQueryItem(key);
 }
 
-QString Url::queryItem(const QString& key) const
+QString Url::queryItem(const QString& key, QUrl::ComponentFormattingOptions options) const
 {
-    return QUrlQuery(m_url).queryItemValue(key);
+    return QUrlQuery(m_url).queryItemValue(key, options);
 }
 
 QList<QPair<QString, QString>> Url::queryItems() const

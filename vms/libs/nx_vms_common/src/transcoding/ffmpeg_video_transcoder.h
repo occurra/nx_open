@@ -25,6 +25,10 @@ public:
     struct TranscodePolicy
     {
         bool useMultiThreadEncode = false;
+        // The ceiling of the software encoder's threads: enough to keep a live transcode
+        // real-time, small enough to run many at once; a file export raises it to fill the
+        // machine.
+        int maxEncoderThreads = 6;
         bool useRealTimeOptimization = false;
         bool disableTranscoding = false;
         // Allow a hardware encoder (and decoder) when one is available; the server gates this on

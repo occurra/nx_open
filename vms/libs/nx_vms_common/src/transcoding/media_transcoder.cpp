@@ -35,9 +35,13 @@ bool MediaTranscoder::setVideoCodec(
     config.quality = quality;
     config.useRealTimeOptimization = m_config.useRealTimeOptimization;
     config.allowHardwareAcceleration = m_config.allowHardwareAcceleration;
+    config.maxEncoderThreads = m_config.maxEncoderThreads;
     config.decoderConfig = m_config.decoderConfig;
     config.targetCodecId = codec;
-    config.useMultiThreadEncode = nx::transcoding::useMultiThreadEncode(codec, resolution);
+    // An empty output resolution means "as the source": the thread gate must judge the real
+    // frame size, not the empty placeholder.
+    config.useMultiThreadEncode = nx::transcoding::useMultiThreadEncode(
+        codec, resolution.isValid() ? resolution : sourceResolution);
     config.rtpContatiner = m_config.rtpContatiner;
 
     return setVideoCodec(config, m_transcodingSettings);

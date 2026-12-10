@@ -233,7 +233,7 @@ bool QnFfmpegVideoTranscoder::openEncoder(const AVCodec* avCodec)
     m_encoderCtx->time_base.den = m_config.fixedFrameRate ? m_config.fixedFrameRate : 60;
     m_encoderCtx->sample_aspect_ratio.den = m_encoderCtx->sample_aspect_ratio.num = 1;
     if (m_config.useMultiThreadEncode && m_config.targetCodecId != AV_CODEC_ID_MJPEG)
-        m_encoderCtx->thread_count = qMin(2, QThread::idealThreadCount());
+        m_encoderCtx->thread_count = qMin(m_config.maxEncoderThreads, QThread::idealThreadCount());
 
     nx::media::ffmpeg::AvOptions options;
     for (auto it = m_config.params.begin(); it != m_config.params.end(); ++it)
@@ -278,6 +278,7 @@ bool QnFfmpegVideoTranscoder::openEncoder(const AVCodec* avCodec)
         NX_WARNING(this, "Could not open the %1 encoder.", avCodec->name);
         return false;
     }
+    NX_DEBUG(this, "Opened the %1 video encoder.", avCodec->name);
 
     if (!m_codecParamaters)
         m_codecParamaters.reset(new CodecParameters(m_encoderCtx));

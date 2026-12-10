@@ -155,7 +155,11 @@ public:
     void setQuery(const QUrlQuery& query);
     Q_INVOKABLE QString query(QUrl::ComponentFormattingOptions = QUrl::PrettyDecoded) const;
     Q_INVOKABLE bool hasQueryItem(const QString& key) const;
-    Q_INVOKABLE QString queryItem(const QString& key) const;
+    // The default (PrettyDecoded) leaves sub-delimiters such as ':' and ',' percent-encoded; pass
+    // QUrl::FullyDecoded for a value that embeds them, e.g. a JSON object.
+    Q_INVOKABLE QString queryItem(
+        const QString& key,
+        QUrl::ComponentFormattingOptions options = QUrl::PrettyDecoded) const;
     QList<QPair<QString, QString>> queryItems() const;
     Q_INVOKABLE QVariantMap queryMap() const;
 

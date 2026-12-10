@@ -257,6 +257,10 @@ void QnDewarpingImageFilter::updateDewarpingParameters(qreal aspectRatio)
 
     const auto scaledAspectRatio = aspectRatio / m_mediaParams.hStretch;
 
+    // The source is sampled with the Y axis flipped (see transformed()). The dome unprojection
+    // absorbs the flip in its faceSign columns; the horizontal view flips its vertical axis here.
+    const float yFlip = isHorizontal ? -1.0f : 1.0f;
+
     const auto xAngle = float(isHorizontal ? m_itemParams.xAngle : 0.0);
 
     const auto maxX = 1.0;
@@ -331,8 +335,8 @@ void QnDewarpingImageFilter::updateDewarpingParameters(qreal aspectRatio)
             0.0f,
             float(-0.5 * m_itemParams.fov + xAngle),
             0.0f,
-            float((m_itemParams.fov / m_itemParams.panoFactor) / maxY),
-            float(-yPos * m_itemParams.fov / m_itemParams.panoFactor - yAngle),
+            yFlip * float((m_itemParams.fov / m_itemParams.panoFactor) / maxY),
+            float(yFlip * -yPos * m_itemParams.fov / m_itemParams.panoFactor - yAngle),
             0.0f,
             0.0f,
             1.0f};
@@ -375,10 +379,10 @@ void QnDewarpingImageFilter::updateDewarpingParameters(qreal aspectRatio)
         else
         {
             // A ceiling or table dome: xAngle is the azimuth around the lens axis (nadir) and
-            // yAngle the tilt off it. The view direction rotates, the image does not roll, so the
-            // horizon stays level as the operator looks toward a wall. The screen right and up
-            // columns are negated for a ceiling lens, which points down so its raw image is upside
-            // down; a table lens points up and needs no flip.
+            // yAngle the tilt off it. The columns are the screen right, screen up and forward of
+            // a camera aimed at tilt yAngle, azimuth xAngle. A ceiling lens points down, so it
+            // sees the scene mirrored against a table lens: the screen-vertical column alone is
+            // negated for it - one flipped axis is a mirror, both flipped would be a roll.
             const float faceSign =
                 m_mediaParams.viewMode == dewarping::FisheyeCameraMount::table ? 1.0f : -1.0f;
 
@@ -388,13 +392,13 @@ void QnDewarpingImageFilter::updateDewarpingParameters(qreal aspectRatio)
             const float cosT = cosf(float(m_itemParams.yAngle));
 
             const float unprojectionTransform[9]{
-                faceSign * cosP * kx,
+                cosP * kx,
                 faceSign * cosT * sinP * ky,
                 sinT * sinP,
                 0.0f,
                 -faceSign * sinT * ky,
                 cosT,
-                -faceSign * sinP * kx,
+                -sinP * kx,
                 faceSign * cosT * cosP * ky,
                 sinT * cosP};
 
@@ -406,8 +410,8 @@ void QnDewarpingImageFilter::updateDewarpingParameters(qreal aspectRatio)
             0.0f,
             -0.5f,
             0.0f,
-            1.0f / float(maxY * scaledAspectRatio),
-            float(-0.5 / scaledAspectRatio),
+            yFlip / float(maxY * scaledAspectRatio),
+            float(yFlip * -0.5 / scaledAspectRatio),
             0.0f,
             0.0f,
             1.0f};
@@ -427,9 +431,11 @@ QPointF QnDewarpingImageFilter::transformed(int x, int y, const QSize& imageSize
     const QVector2D imageCoords =
         m_cameraImageTransform * cameraProject(sphereCoords) * dimensions;
 
+    // The client's WebGL dewarp samples the source with the Y axis flipped (UNPACK_FLIP_Y); mirror
+    // that here so a server-side export matches the live view.
     return QPointF(
         qBound<float>(0, imageCoords.x(), imageSize.width() - 1),
-        qBound<float>(0, imageCoords.y(), imageSize.height() - 1));
+        qBound<float>(0, (imageSize.height() - 1) - imageCoords.y(), imageSize.height() - 1));
 }
 
 void QnDewarpingImageFilter::updateTransformMap(

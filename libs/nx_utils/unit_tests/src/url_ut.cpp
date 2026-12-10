@@ -4,6 +4,8 @@
 
 #include <gtest/gtest.h>
 
+#include <QtCore/QUrl>
+
 #include <nx/utils/log/log.h>
 #include <nx/utils/url.h>
 
@@ -37,6 +39,18 @@ TEST(Url, ipv6_withScopeId)
     checkUrl("http://[fe80::5be3:f02d:21e7:2450%253]/some/path", kTestIp);
     checkUrl("http://[fe80::5be3:f02d:21e7:2450%253]:20431", kTestIp);
     checkUrl("http://[fe80::5be3:f02d:21e7:2450%253]", kTestIp);
+}
+
+TEST(Url, queryItemFullyDecodesJson)
+{
+    // FullyDecoded returns the whole value, including sub-delimiters like ':' and ',' that the
+    // default (PrettyDecoded) leaves percent-encoded and would corrupt a JSON object.
+    const QString json = R"({"xAngle":0,"fov":1.2})";
+    const QString target =
+        "http://host/path?applyDewarping=" + QString::fromUtf8(QUrl::toPercentEncoding(json));
+    EXPECT_EQ(json, Url(target).queryItem("applyDewarping", QUrl::FullyDecoded));
+    // The default is unchanged: it keeps sub-delimiters encoded.
+    EXPECT_NE(json, Url(target).queryItem("applyDewarping"));
 }
 
 TEST(Url, setHost)
