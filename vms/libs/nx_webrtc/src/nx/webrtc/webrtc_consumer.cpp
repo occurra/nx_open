@@ -85,7 +85,7 @@ void Consumer::startProvidersIfNeeded()
             for (auto& provider: m_session->allProviders())
             {
                 if (!provider->isStarted())
-                    provider->play(provider->getPosition(), false);
+                    provider->seek(provider->getPosition(), /*keyframeOnly*/ false);
             }
         });
 }
