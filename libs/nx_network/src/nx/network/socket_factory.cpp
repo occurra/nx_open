@@ -44,7 +44,9 @@ const AdapterFunc kDefaultCertificateCheck = [](auto socket)
 /**
  * Context of the connections that do not verify the certificate of the peer, cameras above all.
  * Old cameras offer only TLS 1.0 or 1.1, or a certificate signed with SHA-1, which the default
- * security level refuses. Without certificate verification that level protects nothing.
+ * security level refuses. An old camera can also lack secure renegotiation (RFC 5746),
+ * which OpenSSL 3 requires by default. Without certificate verification these checks protect
+ * nothing.
  */
 static Context* acceptAnyCertificateContext()
 {
@@ -52,6 +54,7 @@ static Context* acceptAnyCertificateContext()
     {
         auto result = std::make_unique<Context>();
         SSL_CTX_set_security_level(result->clientContext().get(), 0);
+        SSL_CTX_set_options(result->clientContext().get(), SSL_OP_LEGACY_SERVER_CONNECT);
         // Context::configure() applies these versions to the client connections too.
         result->setAllowedServerVersions("tls1|tls1_1|tls1_2|tls1_3");
         return result;
