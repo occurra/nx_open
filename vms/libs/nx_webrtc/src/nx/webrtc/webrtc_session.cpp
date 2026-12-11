@@ -748,18 +748,8 @@ void Session::drainPendingCommands()
     int retargetSeq = 0;
     if (const auto set = std::exchange(m_pendingCameraSet, std::nullopt))
     {
-        // Read first: the set can replace every camera.
-        bool isPaused = false;
-        for (const auto& provider: allProviders())
-            isPaused |= provider->paused();
-
-        retargeted = applyCameraSet(set->cameras, set->positionMs, set->rebase, &changed);
+        retargeted = applyPendingCameraSet(*set, &changed);
         retargetSeq = set->rebase ? set->rebase->seq : 0;
-        if (isPaused)
-        {
-            for (const auto& provider: allProviders())
-                provider->pause();
-        }
     }
 
     if (changed && m_tracker && m_tracker->isStarted())
@@ -822,6 +812,25 @@ void Session::seekPendingCameraSet(int64_t timestampUs, std::optional<Consumer::
     // The set keeps its own seq, which the peer waits for in the acknowledgement.
     if (rebase && rebase->rtpBase90k >= 0 && m_pendingCameraSet->rebase)
         m_pendingCameraSet->rebase->rtpBase90k = rebase->rtpBase90k;
+}
+
+std::vector<nx::Uuid> Session::applyPendingCameraSet(
+    const PendingCameraSet& set,
+    bool* outTopologyChanged)
+{
+    // Read first: the set can replace every camera.
+    bool isPaused = false;
+    for (const auto& provider: allProviders())
+        isPaused |= provider->paused();
+
+    const auto result =
+        applyCameraSet(set.cameras, set.positionMs, set.rebase, outTopologyChanged);
+    if (isPaused)
+    {
+        for (const auto& provider: allProviders())
+            provider->pause();
+    }
+    return result;
 }
 
 std::vector<nx::Uuid> Session::applyCameraSet(

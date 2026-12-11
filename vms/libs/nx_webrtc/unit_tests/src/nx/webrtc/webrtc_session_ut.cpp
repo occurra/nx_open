@@ -1,5 +1,11 @@
 // Copyright 2026-present Occurra. All rights reserved.
 
+#include <chrono>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <vector>
+
 #include <gtest/gtest.h>
 
 #include <nx/network/socket_global.h>
@@ -39,14 +45,18 @@ public:
     virtual CodecParametersConstPtr getAudioCodecParameters() const override { return nullptr; }
 
     virtual bool isLiveMode() const override { return true; }
-    virtual bool paused() const override { return false; }
+    virtual bool paused() const override { return m_isPaused; }
     virtual bool play(int64_t /*positionUs*/, bool /*useAudioLastGop*/, bool /*keyframeOnly*/)
         override
     {
         return true;
     }
     virtual bool changeQuality(nx::vms::api::StreamIndex /*stream*/) override { return true; }
-    virtual bool pause() override { return true; }
+    virtual bool pause() override
+    {
+        m_isPaused = true;
+        return true;
+    }
     virtual bool resume(std::optional<int64_t> /*positionUs*/, std::optional<int> /*marker*/)
         override
     {
@@ -55,11 +65,14 @@ public:
     virtual bool nextFrame(std::optional<int64_t> /*positionUs*/) override { return true; }
     virtual bool previousFrame(std::optional<int64_t> /*positionUs*/) override { return true; }
     virtual void stop() override {}
+
+private:
+    bool m_isPaused = false;
 };
 
 } // namespace
 
-/** Covers the m-line that an arriving camera takes from a leaving one in setCameras. */
+/** Covers the m-lines and the pause of the cameras that setCameras brings in. */
 class WebRtcSession: public ::testing::Test
 {
 protected:
@@ -125,6 +138,26 @@ protected:
         m_session->setCameras(cameras, /*positionMs*/ std::nullopt);
     }
 
+    /** Sends the set while an offer waits for its answer, then lands the answer. */
+    void setCamerasDuringOffer(const std::vector<Session::CameraRequest>& cameras)
+    {
+        m_session->markOfferSent();
+        setCameras(cameras);
+        ASSERT_FALSE(m_session->provider(m_third));
+        m_session->onOfferAnswered();
+        ASSERT_TRUE(m_session->provider(m_third));
+    }
+
+    void removeVideoTracks() { m_session->tracks()->tracks().clear(); }
+
+    void pauseAll()
+    {
+        for (const auto& provider: m_session->allProviders())
+            provider->pause();
+    }
+
+    bool isPaused(const nx::Uuid& deviceId) { return m_session->provider(deviceId)->paused(); }
+
     const nx::Uuid m_first = nx::Uuid::createUuid();
     const nx::Uuid m_second = nx::Uuid::createUuid();
     const nx::Uuid m_third = nx::Uuid::createUuid();
@@ -163,6 +196,30 @@ TEST_F(WebRtcSession, aMlineThatStaysIsNotGivenAway)
 
     EXPECT_EQ(midOf(m_first), m_firstMid);
     EXPECT_NE(midOf(m_third), m_firstMid);
+}
+
+TEST_F(WebRtcSession, aCameraOfAKeptSetStartsPausedInAPausedSession)
+{
+    pauseAll();
+    ASSERT_NO_FATAL_FAILURE(setCamerasDuringOffer({{m_first}, {m_second}, {m_third}}));
+
+    EXPECT_TRUE(isPaused(m_third));
+}
+
+TEST_F(WebRtcSession, aCameraOfAKeptSetStartsPausedWhenItReplacesThePausedCameras)
+{
+    removeVideoTracks(); //< A camera with no m-line is replaced without a stream status.
+    pauseAll();
+    ASSERT_NO_FATAL_FAILURE(setCamerasDuringOffer({{m_third}}));
+
+    EXPECT_TRUE(isPaused(m_third));
+}
+
+TEST_F(WebRtcSession, aCameraOfAKeptSetPlaysInAPlayingSession)
+{
+    ASSERT_NO_FATAL_FAILURE(setCamerasDuringOffer({{m_first}, {m_second}, {m_third}}));
+
+    EXPECT_FALSE(isPaused(m_third));
 }
 
 } // namespace nx::webrtc::test

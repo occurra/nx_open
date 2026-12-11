@@ -396,6 +396,12 @@ private:
         std::optional<std::chrono::milliseconds> positionMs,
         std::optional<Consumer::RtpRebase> rebase,
         bool* outTopologyChanged);
+    struct PendingCameraSet;
+    /** Applies a camera set kept for the end of an offer round, the way applyCameraSet() does. A
+     *  paused session stays paused: the cameras that the set brings in start paused. */
+    std::vector<nx::Uuid> applyPendingCameraSet(
+        const PendingCameraSet& set,
+        bool* outTopologyChanged);
     /** Applies every add/remove queued during the finished round and the camera set kept for
      *  it, then emits one offer. */
     void drainPendingCommands();
