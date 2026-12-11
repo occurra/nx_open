@@ -26,7 +26,7 @@ CryptedFileStream::CryptedFileStream(const QString& fileName, const QString& pas
     NX_ASSERT(m_context);
     NX_ASSERT(EVP_MD_size(EVP_sha256()) == kKeySize);
 
-    m_mdContext = EVP_MD_CTX_create();
+    m_mdContext = EVP_MD_CTX_new();
     NX_ASSERT(m_mdContext);
 
     resetState();
@@ -47,7 +47,7 @@ CryptedFileStream::~CryptedFileStream()
 {
     close();
     EVP_CIPHER_CTX_free((EVP_CIPHER_CTX*) m_context);
-    EVP_MD_CTX_destroy((EVP_MD_CTX*) m_mdContext);
+    EVP_MD_CTX_free((EVP_MD_CTX*) m_mdContext);
 }
 
 void CryptedFileStream::setEnclosure(qint64 position, qint64 size)

@@ -236,33 +236,6 @@ NX_NETWORK_API bool validateAuthorization(
     const Credentials& credentials,
     const header::DigestCredentials& digestAuthorizationHeader);
 
-NX_NETWORK_API bool validateAuthorizationByIntemerdiateResponse(
-    const Method& method,
-    std::string_view intermediateResponse,
-    std::string_view baseNonce,
-    const header::DigestCredentials& digestAuthorizationHeader);
-
-/**
- * @param ha1 That's what calcHa1 has returned.
- * WARNING: ha1.size() + 1 + nonce.size() MUST be divisible by 64!
- *   This is requirement of MD5 algorithm.
- */
-NX_NETWORK_API std::string calcIntermediateResponse(std::string_view ha1, std::string_view nonce);
-
-/**
- * Calculates MD5(ha1:nonce:ha2).
- * nonce is concatenation of nonceBase and nonceTrailer.
- * intermediateResponse is result of nx::network::http::calcIntermediateResponse.
- * @param intermediateResponse Calculated with calcIntermediateResponse.
- * @param intermediateResponseNonceLen Length of nonce (bytes) used to generate
- * intermediateResponse.
- */
-NX_NETWORK_API std::string calcResponseFromIntermediate(
-    std::string_view intermediateResponse,
-    size_t intermediateResponseNonceLen,
-    std::string_view nonceTrailer,
-    std::string_view ha2);
-
 /**
  * Generates nonce according to rfc7616.
  */

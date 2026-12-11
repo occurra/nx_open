@@ -24,17 +24,6 @@ static constexpr std::string_view kSslSessionId = "Nx network SSL socket";
 
 namespace {
 
-class OpenSslInitializer
-{
-public:
-    OpenSslInitializer()
-    {
-        SSL_library_init();
-        OpenSSL_add_all_algorithms();
-        SSL_load_error_strings();
-    }
-};
-
 static constexpr int kDefaultDisabledServerVersions =
     SSL_OP_NO_SSLv2 | SSL_OP_NO_SSLv3 | SSL_OP_NO_TLSv1 | SSL_OP_NO_TLSv1_1;
 
@@ -86,11 +75,9 @@ Context::Context():
     m_disabledServerVersions(kDefaultDisabledServerVersions),
     m_allowedServerCiphers("HIGH:!RC4:!3DES")
 {
-    static OpenSslInitializer openSslInitializer;
-
     m_defaultServerContext = createServerContext();
 
-    m_clientContext = std::shared_ptr<SSL_CTX>(SSL_CTX_new(SSLv23_client_method()), &SSL_CTX_free);
+    m_clientContext = std::shared_ptr<SSL_CTX>(SSL_CTX_new(TLS_client_method()), &SSL_CTX_free);
     SSL_CTX_set_options(m_clientContext.get(), 0);
     auto verifyParam = nx::wrapUnique(X509_VERIFY_PARAM_new(), &X509_VERIFY_PARAM_free);
     X509_VERIFY_PARAM_set_flags(verifyParam.get(), X509_V_FLAG_PARTIAL_CHAIN);
@@ -292,7 +279,7 @@ std::shared_ptr<SSL_CTX> Context::createServerContext()
 {
     NX_MUTEX_LOCKER lock(&m_mutex);
 
-    auto context = std::shared_ptr<SSL_CTX>(SSL_CTX_new(SSLv23_server_method()), &SSL_CTX_free);
+    auto context = std::shared_ptr<SSL_CTX>(SSL_CTX_new(TLS_server_method()), &SSL_CTX_free);
 
     SSL_CTX_set_options(context.get(), m_disabledServerVersions | SSL_OP_SINGLE_DH_USE);
     if (m_allowedServerCiphers != "-")

@@ -4,8 +4,6 @@
 
 #include <cinttypes>
 
-#include <openssl/md5.h>
-
 #include <QtNetwork/QAuthenticator>
 
 #include <nx/reflect/json.h>
@@ -511,65 +509,6 @@ bool validateAuthorization(
         credentials.authToken.isHa1() ? std::make_optional(credentials.authToken.value)
                                       : std::nullopt,
         digestAuthorizationHeader);
-}
-
-bool validateAuthorizationByIntemerdiateResponse(
-    const Method& method,
-    std::string_view intermediateResponse,
-    std::string_view baseNonce,
-    const header::DigestCredentials& digestAuthorizationHeader)
-{
-    std::string uri = fieldOrDefault(digestAuthorizationHeader.params, "uri");
-    std::string algorithm = fieldOrDefault(digestAuthorizationHeader.params, "algorithm");
-    std::string ha2 = calcHa2(method, uri, algorithm);
-    std::string nonce = fieldOrDefault(digestAuthorizationHeader.params, "nonce");
-    std::string_view nonceTrailer = nonce;
-    nonceTrailer.remove_prefix(std::min(nonceTrailer.size(), baseNonce.size()));
-    return fieldOrDefault(digestAuthorizationHeader.params, "response")
-        == calcResponseFromIntermediate(intermediateResponse, baseNonce.size(), nonceTrailer, ha2);
-}
-
-static const size_t MD5_CHUNK_LEN = 64;
-
-std::string calcIntermediateResponse(std::string_view ha1, std::string_view nonce)
-{
-    NX_ASSERT(
-        (ha1.size() + 1 + nonce.size()) % MD5_CHUNK_LEN == 0,
-        nx::format("ha1.size() = %1, nonce.size() = %2").args(ha1.size(), nonce.size()));
-
-    MD5_CTX md5Ctx;
-    MD5_Init(&md5Ctx);
-    MD5_Update(&md5Ctx, ha1.data(), ha1.size());
-    MD5_Update(&md5Ctx, ":", 1);
-    MD5_Update(&md5Ctx, nonce.data(), nonce.size());
-    std::string intermediateResponse;
-    intermediateResponse.resize(MD5_DIGEST_LENGTH);
-    memcpy(intermediateResponse.data(), &md5Ctx, MD5_DIGEST_LENGTH);
-    return nx::utils::toHex(intermediateResponse);
-}
-
-std::string calcResponseFromIntermediate(
-    std::string_view intermediateResponse,
-    size_t intermediateResponseNonceLen,
-    std::string_view nonceTrailer,
-    std::string_view ha2)
-{
-    NX_ASSERT((MD5_DIGEST_LENGTH * 2 + 1 + intermediateResponseNonceLen) % MD5_CHUNK_LEN == 0);
-
-    const auto intermediateResponseBin = nx::utils::fromHex(intermediateResponse);
-
-    MD5_CTX md5Ctx;
-    memset(&md5Ctx, 0, sizeof(md5Ctx));
-    memcpy(&md5Ctx, intermediateResponseBin.data(), MD5_DIGEST_LENGTH);
-    md5Ctx.Nl = (MD5_DIGEST_LENGTH * 2 + 1 + intermediateResponseNonceLen) << 3;
-    // As if we have just passed ha1:nonceBase to MD5_Update.
-    MD5_Update(&md5Ctx, nonceTrailer.data(), nonceTrailer.size());
-    MD5_Update(&md5Ctx, ":", 1);
-    MD5_Update(&md5Ctx, ha2.data(), ha2.size());
-    std::string response;
-    response.resize(MD5_DIGEST_LENGTH);
-    MD5_Final(reinterpret_cast<unsigned char*>(response.data()), &md5Ctx);
-    return nx::utils::toHex(response);
 }
 
 std::string generateNonce(const std::string& eTag)

@@ -189,9 +189,8 @@ bool Dtls::initDtls()
     SSL_set_bio(m_ssl.get(), m_bioIn, m_bioOut);
 
     // 7. Some another stuff
-    m_ecdh.reset(EC_KEY_new_by_curve_name(NID_X9_62_prime256v1));
     SSL_set_options(m_ssl.get(), SSL_OP_SINGLE_ECDH_USE);
-    SSL_set_tmp_ecdh(m_ssl.get(), m_ecdh.get());
+    SSL_set1_groups_list(m_ssl.get(), "P-256");
 
     // RFC 8827: The DTLS-SRTP protection profile SRTP_AES128_CM_HMAC_SHA1_80 MUST be supported
     // See https://www.rfc-editor.org/rfc/rfc8827.html#section-6.5 Warning:

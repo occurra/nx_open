@@ -10,12 +10,15 @@ namespace {
 
 int getMaxAudioChannels(const AVCodec* avCodec)
 {
-    if (!avCodec->ch_layouts)
+    const auto layouts = nx::media::ffmpeg::supportedConfig<AVChannelLayout>(
+        avCodec,
+        AV_CODEC_CONFIG_CHANNEL_LAYOUT);
+    if (layouts.empty())
         return 1; // default value if unknown
 
     int result = 0;
-    for (auto layout = avCodec->ch_layouts; layout->nb_channels; ++layout)
-        result = std::max(result, layout->nb_channels);
+    for (const auto& layout: layouts)
+        result = std::max(result, layout.nb_channels);
     return result;
 }
 
@@ -36,17 +39,16 @@ int getDefaultDstSampleRate(int srcSampleRate, const AVCodec* avCodec)
             result = std::max(result, 16000);
     }
 
-    if (avCodec->supported_samplerates) // select closest supported sample rate
+    // Select the closest supported sample rate.
+    int diff = std::numeric_limits<int>::max();
+    for (const int sampleRate:
+         nx::media::ffmpeg::supportedConfig<int>(avCodec, AV_CODEC_CONFIG_SAMPLE_RATE))
     {
-        int diff = std::numeric_limits<int>::max();
-        for (const int* sampleRate = avCodec->supported_samplerates; *sampleRate; ++sampleRate)
+        int currentDiff = abs(sampleRate - srcSampleRate);
+        if (diff > currentDiff)
         {
-            int currentDiff = abs(*sampleRate - srcSampleRate);
-            if (diff > currentDiff)
-            {
-                result = *sampleRate;
-                diff = currentDiff;
-            }
+            result = sampleRate;
+            diff = currentDiff;
         }
     }
     return result;
@@ -125,8 +127,9 @@ bool AudioEncoder::open(
     }
     m_sourceformat = format;
     m_encoderContext = avcodec_alloc_context3(codec);
-    m_encoderContext->sample_fmt =
-        codec->sample_fmts[0] != AV_SAMPLE_FMT_NONE ? codec->sample_fmts[0] : format;
+    const auto sampleFormats =
+        nx::media::ffmpeg::supportedConfig<AVSampleFormat>(codec, AV_CODEC_CONFIG_SAMPLE_FORMAT);
+    m_encoderContext->sample_fmt = sampleFormats.empty() ? format : sampleFormats[0];
     av_channel_layout_default(
         &m_encoderContext->ch_layout,
         std::min(layout.nb_channels, getMaxAudioChannels(codec)));

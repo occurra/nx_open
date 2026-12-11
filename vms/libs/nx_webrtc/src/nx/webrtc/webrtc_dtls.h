@@ -75,7 +75,6 @@ private:
     std::unique_ptr<BIO_METHOD, decltype(&BIO_meth_free)> m_bioMethods{nullptr, &BIO_meth_free};
     std::unique_ptr<SSL_CTX, decltype(&SSL_CTX_free)> m_sslContext{nullptr, &SSL_CTX_free};
     std::unique_ptr<SSL, decltype(&SSL_free)> m_ssl{nullptr, &SSL_free};
-    std::unique_ptr<EC_KEY, decltype(&EC_KEY_free)> m_ecdh{nullptr, &EC_KEY_free};
     BIO* m_bioIn = nullptr;
     BIO* m_bioOut = nullptr;
 };

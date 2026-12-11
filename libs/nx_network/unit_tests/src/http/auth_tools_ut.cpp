@@ -21,31 +21,6 @@ std::ostream& operator<<(std::ostream& s, const Credentials& credentials)
 
 namespace test {
 
-TEST(HttpAuthDigest, partialResponse_test)
-{
-    const char username[] = "johndoe";
-    const char realm[] = "example.com";
-    const char password[] = "123";
-    const char nonce[] = "31-byte_long_nonce-------------";
-    const char nonceTrailer[] = "random_nonce_trailer";
-    const auto method = Method::get;
-    const char uri[] = "/get_all";
-
-    const auto ha1 = nx::network::http::calcHa1(username, realm, password);
-    const auto ha2 = nx::network::http::calcHa2(method, uri);
-    const auto response =
-        nx::network::http::calcResponse(ha1, std::string(nonce) + std::string(nonceTrailer), ha2);
-
-    const auto partialResponse = nx::network::http::calcIntermediateResponse(ha1, nonce);
-    const auto responseFromPartial = nx::network::http::calcResponseFromIntermediate(
-        partialResponse,
-        sizeof(nonce) - 1,
-        nonceTrailer,
-        ha2);
-
-    ASSERT_EQ(responseFromPartial, response);
-}
-
 void testCalcDigestResponse(
     const Method& method,
     const std::string& userName,

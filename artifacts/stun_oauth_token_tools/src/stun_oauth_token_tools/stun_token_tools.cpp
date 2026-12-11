@@ -161,7 +161,6 @@ std::optional<std::string> encodeToken(
     #else
         EVP_CIPHER_CTX* ctxp = EVP_CIPHER_CTX_new();
     #endif
-    EVP_CIPHER_CTX_init(ctxp);
 
     if (1 != EVP_EncryptInit_ex(ctxp, cipher, NULL, NULL, NULL))
         return std::nullopt;
@@ -263,7 +262,6 @@ std::optional<EncryptedBlock> decodeToken(const std::string& serverName,
     #else
         EVP_CIPHER_CTX* ctxp = EVP_CIPHER_CTX_new();
     #endif
-    EVP_CIPHER_CTX_init(ctxp);
     // Initialize the decryption operation.
     if (1 != EVP_DecryptInit_ex(ctxp, cipher, NULL, NULL, NULL))
     {

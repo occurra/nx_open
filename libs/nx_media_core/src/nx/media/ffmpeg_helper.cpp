@@ -11,6 +11,7 @@
 #include <nx/media/audio/format.h>
 #include <nx/media/av_codec_helper.h>
 #include <nx/media/codec_parameters.h>
+#include <nx/media/ffmpeg/ffmpeg_utils.h>
 #include <nx/media/h264_utils.h>
 #include <nx/media/utils.h>
 #include <nx/media/video_data_packet.h>
@@ -218,8 +219,10 @@ int QnFfmpegHelper::getDefaultFrameSize(AVCodecParameters* avCodecParams)
 
     auto encoderContext = avcodec_alloc_context3(avCodec);
 
-    if (avCodec->sample_fmts)
-        encoderContext->sample_fmt = avCodec->sample_fmts[0];
+    const auto sampleFormats =
+        nx::media::ffmpeg::supportedConfig<AVSampleFormat>(avCodec, AV_CODEC_CONFIG_SAMPLE_FORMAT);
+    if (!sampleFormats.empty())
+        encoderContext->sample_fmt = sampleFormats[0];
     encoderContext->ch_layout = avCodecParams->ch_layout;
     encoderContext->sample_rate = avCodecParams->sample_rate;
     encoderContext->bit_rate = 64'000;

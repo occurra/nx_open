@@ -243,8 +243,11 @@ void QnAviArchiveDelegate::fillAudioParamsFromPacket(AVStream* stream, const AVP
         {
             codecpar->sample_rate = context->sample_rate;
             av_channel_layout_copy(&codecpar->ch_layout, &context->ch_layout);
-            if (codecpar->format == AV_SAMPLE_FMT_NONE && codec->sample_fmts)
-                codecpar->format = codec->sample_fmts[0];
+            const auto sampleFormats = nx::media::ffmpeg::supportedConfig<AVSampleFormat>(
+                codec,
+                AV_CODEC_CONFIG_SAMPLE_FORMAT);
+            if (codecpar->format == AV_SAMPLE_FMT_NONE && !sampleFormats.empty())
+                codecpar->format = sampleFormats[0];
             if (stream->index < m_contexts.size())
                 m_contexts[stream->index] = CodecParametersConstPtr(nullptr);
         }
