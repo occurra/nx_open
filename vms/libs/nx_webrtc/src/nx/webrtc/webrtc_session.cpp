@@ -4,6 +4,7 @@
 
 #include <nx/network/aio/aio_thread.h>
 #include <nx/utils/crypt/linux_passwd_crypt.h>
+#include <nx/utils/datetime.h>
 #include <nx/utils/random.h>
 #include <nx/vms/common/system_context.h>
 
@@ -610,7 +611,8 @@ AbstractCameraDataProviderPtr Session::createProviderNow(
     nx::Uuid deviceId,
     std::optional<std::chrono::milliseconds> positionMs,
     nx::vms::api::StreamIndex stream,
-    std::optional<float> speedOpt)
+    std::optional<float> speedOpt,
+    std::optional<Consumer::RtpRebase> rebase)
 {
     auto provider = m_providerFactory(deviceId, positionMs, stream, speedOpt, m_localUfrag);
     // The consumer owns the session's metadata subscription state (seeded from
@@ -618,6 +620,8 @@ AbstractCameraDataProviderPtr Session::createProviderNow(
     // command). Apply it to every new provider so streams added mid-session
     // follow the current subscription, not the state at session open.
     provider->setEnableMetadata(m_consumer->isMetadataEnabled());
+    if (rebase && rebase->rtpBase90k >= 0)
+        m_muxer->setPendingRtpRebase(deviceId, /*seekSeq*/ std::nullopt, rebase->rtpBase90k);
     addProvider(provider);
 
     if (!initializeMuxersInternal())
@@ -794,6 +798,20 @@ std::vector<nx::Uuid> Session::setCameras(
     return retargeted;
 }
 
+void Session::seekPendingCameraSet(int64_t timestampUs, std::optional<Consumer::RtpRebase> rebase)
+{
+    if (!m_pendingCameraSet)
+        return;
+
+    m_pendingCameraSet->positionMs = std::nullopt;
+    if (timestampUs != DATETIME_NOW)
+        m_pendingCameraSet->positionMs = std::chrono::milliseconds(timestampUs / 1000);
+
+    // The set keeps its own seq, which the peer waits for in the acknowledgement.
+    if (rebase && rebase->rtpBase90k >= 0 && m_pendingCameraSet->rebase)
+        m_pendingCameraSet->rebase->rtpBase90k = rebase->rtpBase90k;
+}
+
 std::vector<nx::Uuid> Session::applyCameraSet(
     const std::vector<CameraRequest>& cameras,
     std::optional<std::chrono::milliseconds> positionMs,
@@ -848,8 +866,15 @@ std::vector<nx::Uuid> Session::applyCameraSet(
         {
             if (removeProviderNow(toRemove[i]))
                 topologyChanged = true;
-            if (createProviderNow(toAdd[i].deviceId, positionMs, toAdd[i].stream, std::nullopt))
+            if (createProviderNow(
+                    toAdd[i].deviceId,
+                    positionMs,
+                    toAdd[i].stream,
+                    std::nullopt,
+                    rebase))
+            {
                 topologyChanged = true;
+            }
             continue;
         }
         if (retargetProviderNow(
@@ -866,8 +891,15 @@ std::vector<nx::Uuid> Session::applyCameraSet(
 
     for (size_t i = pairs; i < toAdd.size(); ++i)
     {
-        if (createProviderNow(toAdd[i].deviceId, positionMs, toAdd[i].stream, std::nullopt))
+        if (createProviderNow(
+                toAdd[i].deviceId,
+                positionMs,
+                toAdd[i].stream,
+                std::nullopt,
+                rebase))
+        {
             topologyChanged = true;
+        }
     }
     for (size_t i = pairs; i < toRemove.size(); ++i)
     {

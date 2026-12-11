@@ -247,7 +247,7 @@ public:
      * re-offered by beginCodecRenegotiation, exactly as a mid-stream codec change is. positionMs
      * positions the cameras this command brings in (archive), or opens them live when unset.
      * @param rebase Client-chosen RTP-timeline rebase, exactly as for setCamera and seek (see
-     *     Consumer::RtpRebase). Applied to every retargeted camera so the player can discard the
+     *     Consumer::RtpRebase). Applied to every arriving camera so the player can discard the
      *     previous camera's frames by comparing frame RTP against the base it picked.
      * @return The devices switched in by an in-place retarget, which send no offer and are
      *     acknowledged directly, the way setCamera is. Empty while an offer is in flight: the
@@ -257,6 +257,12 @@ public:
         const std::vector<CameraRequest>& cameras,
         std::optional<std::chrono::milliseconds> positionMs,
         std::optional<Consumer::RtpRebase> rebase = std::nullopt);
+
+    /**
+     * Moves a camera set kept for the end of an offer round to a seek that came after it.
+     * @param timestampUs The target of the seek, DATETIME_NOW for live.
+     */
+    void seekPendingCameraSet(int64_t timestampUs, std::optional<Consumer::RtpRebase> rebase);
 
     /**
      * Marks that a renegotiation offer is on the wire; the Tracker calls this from sendOffer().
@@ -356,12 +362,13 @@ private:
     void noteUnsupportedVideoCodec(const nx::Uuid& deviceId, AVCodecID codecId);
     void addProvider(std::shared_ptr<AbstractCameraDataProvider> provider);
     /** Creates a provider and its track without emitting an offer - the caller sends one offer
-     *  after applying its batch of changes. */
+     *  after applying its batch of changes. rebase is the RTP base the peer gates frames on. */
     AbstractCameraDataProviderPtr createProviderNow(
         nx::Uuid deviceId,
         std::optional<std::chrono::milliseconds> positionMs,
         nx::vms::api::StreamIndex stream,
-        std::optional<float> speedOpt);
+        std::optional<float> speedOpt,
+        std::optional<Consumer::RtpRebase> rebase = std::nullopt);
     /**
      * Removes a provider and deactivates its tracks without emitting an offer. Returns true when
      * a track was deactivated - a change the next offer must carry. A device with no tracks
