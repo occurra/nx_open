@@ -10,8 +10,8 @@ add_custom_target(unit_tests)
 
 set_target_properties(unit_tests PROPERTIES FOLDER utils)
 
-function(nx_add_test target) # [NO_GTEST] [NO_QT] [NO_NX_UTILS] ...
-    set(options NO_GTEST NO_QT NO_NX_UTILS)
+function(nx_add_test target) # [NO_GTEST] [NO_QT] [NO_NX_UTILS] [NO_CTEST] ...
+    set(options NO_GTEST NO_QT NO_NX_UTILS NO_CTEST)
     set(oneValueArgs FOLDER)
     cmake_parse_arguments(NX_ADD_TEST "${options}"
         "${oneValueArgs}" #[[multiValueArgs]] "" ${ARGN})
@@ -53,7 +53,9 @@ function(nx_add_test target) # [NO_GTEST] [NO_QT] [NO_NX_UTILS] ...
         ${NX_ADD_TEST_UNPARSED_ARGUMENTS}
     )
 
-    add_test(NAME ${target} COMMAND ${target})
+    if(NOT NX_ADD_TEST_NO_CTEST) #< Otherwise the caller registers the test with ctest.
+        add_test(NAME ${target} COMMAND ${target})
+    endif()
 
     if(WINDOWS)
         # Windows has no RPATH, so a test finds the DLLs it links against through PATH. The
