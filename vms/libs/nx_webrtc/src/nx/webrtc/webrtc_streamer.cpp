@@ -267,11 +267,12 @@ void Streamer::onDataChannelString(const std::string& data, int /*streamId*/)
     }
 
     // Reconcile the whole camera set in one shot:
-    //   {"setCameras": [{"deviceId": <id>, "stream": 0|1}, ...], "seek": ms}
+    //   {"setCameras": [{"deviceId": <id>, "stream": 0|1, "mid": <int>}, ...], "seek": ms}
     // The server diffs it against the streaming providers and sends a single offer, so a switch
     // is one command and one renegotiation instead of a fast add-then-remove that races two
-    // rounds. The optional "seek" positions the cameras this command newly adds (archive), the
-    // same key a seek carries.
+    // rounds. The optional "mid" names the m-line that an arriving camera takes from a leaving
+    // one. The optional "seek" positions the cameras this command newly adds (archive), the same
+    // key a seek carries.
     if (auto it = d.FindMember("setCameras"); it != d.MemberEnd())
     {
         const auto& arr = it->value;
@@ -293,7 +294,12 @@ void Streamer::onDataChannelString(const std::string& data, int /*streamId*/)
             const auto camera = parseDeviceId(item);
             if (camera.isNull())
                 continue;
-            cameras.push_back({camera, parseStreamIndex(item)});
+            auto& request = cameras.emplace_back(camera, parseStreamIndex(item));
+            if (const auto mid = item.FindMember("mid");
+                mid != item.MemberEnd() && mid->value.IsInt())
+            {
+                request.mid = mid->value.GetInt();
+            }
         }
         if (cameras.empty())
         {

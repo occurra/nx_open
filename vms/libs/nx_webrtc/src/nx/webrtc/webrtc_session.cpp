@@ -2,6 +2,8 @@
 
 #include "webrtc_session.h"
 
+#include <algorithm>
+
 #include <nx/network/aio/aio_thread.h>
 #include <nx/utils/crypt/linux_passwd_crypt.h>
 #include <nx/utils/datetime.h>
@@ -746,7 +748,7 @@ void Session::drainPendingCommands()
     int retargetSeq = 0;
     if (const auto set = std::exchange(m_pendingCameraSet, std::nullopt))
     {
-        retargeted = applyCameraSet(set->cameras, set->positionMs, set->rebase, &changed);
+        retargeted = applyPendingCameraSet(*set, &changed);
         retargetSeq = set->rebase ? set->rebase->seq : 0;
     }
 
@@ -812,6 +814,25 @@ void Session::seekPendingCameraSet(int64_t timestampUs, std::optional<Consumer::
         m_pendingCameraSet->rebase->rtpBase90k = rebase->rtpBase90k;
 }
 
+std::vector<nx::Uuid> Session::applyPendingCameraSet(
+    const PendingCameraSet& set,
+    bool* outTopologyChanged)
+{
+    // Read first: the set can replace every camera.
+    bool isPaused = false;
+    for (const auto& provider: allProviders())
+        isPaused |= provider->paused();
+
+    const auto result =
+        applyCameraSet(set.cameras, set.positionMs, set.rebase, outTopologyChanged);
+    if (isPaused)
+    {
+        for (const auto& provider: allProviders())
+            provider->pause();
+    }
+    return result;
+}
+
 std::vector<nx::Uuid> Session::applyCameraSet(
     const std::vector<CameraRequest>& cameras,
     std::optional<std::chrono::milliseconds> positionMs,
@@ -853,57 +874,69 @@ std::vector<nx::Uuid> Session::applyCameraSet(
     // parked m-lines change the SDP: extra arrivals and the partners of a camera with no video
     // track get a fresh m-line, extra departures are parked inactive, and that alone is offered,
     // once.
-    const size_t pairs = std::min(toRemove.size(), toAdd.size());
+    const bool hasMids = std::any_of(
+        cameras.begin(),
+        cameras.end(),
+        [](const CameraRequest& camera)
+        {
+            return camera.mid.has_value();
+        });
     std::vector<nx::Uuid> retargeted;
     bool& topologyChanged = *outTopologyChanged;
-    for (size_t i = 0; i < pairs; ++i)
+    for (const auto& arriving: toAdd)
     {
-        // A camera with no video track (it had no live stream when it was added) has no m-line to
-        // hand over: a retarget onto it would give the arriving camera none and send no offer, so
-        // the peer would never get its picture. The arriving camera takes a fresh m-line in the
-        // offer instead.
-        if (!m_tracks->videoTrack(toRemove[i]))
+        // A peer that names no mids expects the lowest one.
+        auto leaving = toRemove.begin();
+        if (hasMids)
         {
-            if (removeProviderNow(toRemove[i]))
-                topologyChanged = true;
-            if (createProviderNow(
-                    toAdd[i].deviceId,
-                    positionMs,
-                    toAdd[i].stream,
-                    std::nullopt,
-                    rebase))
-            {
-                topologyChanged = true;
-            }
-            continue;
+            leaving = std::find_if(
+                toRemove.begin(),
+                toRemove.end(),
+                [this, &arriving](const nx::Uuid& deviceId)
+                {
+                    const auto track = m_tracks->videoTrack(deviceId);
+                    return track && track->mid == arriving.mid;
+                });
         }
-        if (retargetProviderNow(
-                toRemove[i],
-                toAdd[i].deviceId,
-                positionMs,
-                toAdd[i].stream,
-                /*keyframeOnly*/ true,
-                rebase))
-        {
-            retargeted.push_back(toAdd[i].deviceId);
-        }
-    }
 
-    for (size_t i = pairs; i < toAdd.size(); ++i)
-    {
+        if (leaving != toRemove.end())
+        {
+            const auto leavingId = *leaving;
+            toRemove.erase(leaving);
+            if (m_tracks->videoTrack(leavingId))
+            {
+                if (retargetProviderNow(
+                        leavingId,
+                        arriving.deviceId,
+                        positionMs,
+                        arriving.stream,
+                        /*keyframeOnly*/ true,
+                        rebase))
+                {
+                    retargeted.push_back(arriving.deviceId);
+                }
+                continue;
+            }
+            // A camera with no video track (it had no live stream when it was added) has no
+            // m-line to hand over: a retarget onto it would give the arriving camera none and send
+            // no offer, so the peer would never get its picture.
+            if (removeProviderNow(leavingId))
+                topologyChanged = true;
+        }
+
         if (createProviderNow(
-                toAdd[i].deviceId,
+                arriving.deviceId,
                 positionMs,
-                toAdd[i].stream,
+                arriving.stream,
                 std::nullopt,
                 rebase))
         {
             topologyChanged = true;
         }
     }
-    for (size_t i = pairs; i < toRemove.size(); ++i)
+    for (const auto& deviceId: toRemove)
     {
-        if (removeProviderNow(toRemove[i]))
+        if (removeProviderNow(deviceId))
             topologyChanged = true;
     }
 
