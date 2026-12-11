@@ -737,7 +737,8 @@ int CommunicatingSocket<SocketInterfaceToImplement>::recv(
             return -1;
 
         // A ::recv() that ends by SO_RCVTIMEO can lose the data that arrives at that moment.
-        if (recvTimeout > 0)
+        // After shutdown(), WSAPoll() waits for the whole timeout, and ::recv() fails at once.
+        if (recvTimeout > 0 && m_connected)
         {
             WSAPOLLFD pollFd{.fd = this->m_fd, .events = POLLRDNORM};
             const int pollResult = ::WSAPoll(&pollFd, 1, (int) recvTimeout);
