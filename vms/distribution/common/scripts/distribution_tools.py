@@ -19,41 +19,49 @@ from typing import Generator
 
 
 def is_windows():
-    return platform.system() == "Windows"
+    return platform.system() == 'Windows'
 
 
 def is_macos():
-    return platform.system() == "Darwin"
+    return platform.system() == 'Darwin'
 
 
 def is_linux():
-    return platform.system() == "Linux"
+    return platform.system() == 'Linux'
 
 
 def _dynamic_library_extension():
     if is_windows():
-        return ".dll"
+        return '.dll'
     elif is_macos():
-        return ".dylib"
+        return '.dylib'
     else:
-        return ".so"
+        return '.so'
 
 
 def dynamic_library_filename(name, extension=None, version=None):
     if is_windows():
-        return f"{name}{extension or '.dll'}"
+        return f'{name}{extension or ".dll"}'
     elif is_linux():
-        return f"lib{name}" + (extension or ".so") + (f".{version}" if version else "")
+        return (
+                f'lib{name}'
+                + (extension or '.so')
+                + (f'.{version}' if version else '')
+        )
     elif is_macos():
-        return f"lib{name}" + (f".{version}" if version else "") + (extension or ".dylib")
+        return (
+                f'lib{name}'
+                + (f'.{version}' if version else '')
+                + (extension or '.dylib')
+        )
 
 
 def executable_filename(name):
-    return f"{name}.exe" if is_windows() else name
+    return f'{name}.exe' if is_windows() else name
 
 
 def print_command(command):
-    print(f">> {subprocess.list2cmdline(command)}")
+    print(f'>> {subprocess.list2cmdline(command)}')
 
 
 def execute_command(command, verbose=False, working_directory=None):
@@ -69,7 +77,7 @@ def execute_command(command, verbose=False, working_directory=None):
     except Exception as e:
         if not verbose:
             print_command(command)
-        print(f"Error: {e.output}", file=sys.stderr)
+        print(f'Error: {e.output}', file=sys.stderr)
         raise
 
 
@@ -96,11 +104,13 @@ def find_all_files(dir):
 def ffmpeg_files(source_dir):
     templates = (
         (
-            f"{template}*{_dynamic_library_extension()}"
-            if is_windows()
-            else f"{dynamic_library_filename(template, None, '*')}"
-        )
-        for template in ("av*", "swscale", "swresample")
+            f'{template}*{_dynamic_library_extension()}' if is_windows()
+            else f'{dynamic_library_filename(template, None, "*")}'
+        ) for template in (
+        'av*',
+        'swscale',
+        'swresample'
+    )
     )
 
     for template in templates:
@@ -109,7 +119,7 @@ def ffmpeg_files(source_dir):
 
 
 def quazip_files_to(source_dir):
-    yield os.path.join(source_dir, dynamic_library_filename("quazip"))
+    yield os.path.join(source_dir, dynamic_library_filename('quazip'))
 
 
 def shared_libraries(directory: str) -> Generator[str, None, None]:
@@ -120,7 +130,8 @@ def shared_libraries(directory: str) -> Generator[str, None, None]:
 def qt_libraries(dir, libs, extension=None):
     for lib in libs:
         for file in find_files_by_template(
-            dir, dynamic_library_filename(f"Qt6{lib}", extension=extension) + "*"
+                dir,
+                dynamic_library_filename(f'Qt6{lib}', extension=extension) + '*'
         ):
             yield file
 
@@ -142,7 +153,7 @@ def versioned_libraries(source_dir, libs):
             yield str(lib_file_name)
 
 
-def zip_files(files, from_directory, zip_file, to_directory=".", mandatory=True):
+def zip_files(files, from_directory, zip_file, to_directory='.', mandatory=True):
     with zipfile.ZipFile(zip_file, "w", zipfile.ZIP_DEFLATED) as zip:
         for filename in files:
             source_file = os.path.join(from_directory, filename)
@@ -150,20 +161,20 @@ def zip_files(files, from_directory, zip_file, to_directory=".", mandatory=True)
                 zip.write(source_file, os.path.join(to_directory, filename))
 
 
-def zip_files_to(zip, files, rel_path, target_path="."):
+def zip_files_to(zip, files, rel_path, target_path='.'):
     for file in files:
         target_filename = os.path.join(target_path, os.path.relpath(file, rel_path))
         zip.write(file, target_filename)
 
 
-def zip_all_files(zip, directory, target_path="."):
+def zip_all_files(zip, directory, target_path='.'):
     zip_files_to(zip, find_all_files(directory), directory, target_path)
 
 
 def shell_like_parse(infile):
     result = {}
 
-    for kv in [line.strip().split("=", 2) for line in infile]:
+    for kv in [line.strip().split('=', 2) for line in infile]:
         if len(kv) != 2:
             continue
 
@@ -171,13 +182,13 @@ def shell_like_parse(infile):
 
         # Parse the value, shlex.split() should take care of comments and whitespaces.
 
-        if value.startswith("("):  # Array.
+        if value.startswith('('):  # Array.
             parsed_elements = shlex.split(value[1:], comments=True)
 
             # Last parsed element should be either '<arg...>)' or just ')'.
-            if parsed_elements[-1] == ")":
+            if parsed_elements[-1] == ')':
                 value = parsed_elements[:-1]
-            elif parsed_elements[-1].endswith(")"):
+            elif parsed_elements[-1].endswith(')'):
                 value[-1] = parsed_elements[-1][:-1]
 
         else:  # Value.
@@ -192,23 +203,23 @@ def shell_like_parse(infile):
 
 
 def parse_generation_scripts_arguments():
-    Arguments = namedtuple("Arguments", ["config", "output_file", "targets"])
+    Arguments = namedtuple('Arguments', ['config', 'output_file', 'targets'])
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--config", help="Config files via semicolon", required=True)
-    parser.add_argument("--output_file", help="Output file", required=True)
-    parser.add_argument("--targets", help="Target files via semicolon")
+    parser.add_argument('--config', help="Config files via semicolon", required=True)
+    parser.add_argument('--output_file', help="Output file", required=True)
+    parser.add_argument('--targets', help="Target files via semicolon")
     args = parser.parse_args()
 
     config = {}
-    config_files = args.config.split(";")
+    config_files = args.config.split(';')
 
     for config_file in config_files:
-        with open(config_file, "r") as f:
-            if config_file.endswith(".conf"):
+        with open(config_file, 'r') as f:
+            if config_file.endswith('.conf'):
                 config_part = shell_like_parse(f)
             else:
                 config_part = yaml.load(f, Loader=yaml.SafeLoader)
             config.update(config_part)
 
-    return Arguments(config=config, output_file=args.output_file, targets=args.targets.split(";"))
+    return Arguments(config=config, output_file=args.output_file, targets=args.targets.split(';'))
