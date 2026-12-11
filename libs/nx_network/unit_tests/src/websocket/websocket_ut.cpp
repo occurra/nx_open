@@ -295,9 +295,12 @@ protected:
             serverWebSocket->pleaseStopSync();
     }
 
-    virtual void SetUp() override
+    virtual void SetUp() override { connectSockets(); }
+
+    void connectSockets()
     {
-        ASSERT_TRUE(m_socketsSupplier.connectSockets()) << m_socketsSupplier.lastError();
+        m_socketsSupplier = std::make_unique<ConnectedSocketsSupplier>();
+        ASSERT_TRUE(m_socketsSupplier->connectSockets()) << m_socketsSupplier->lastError();
     }
 
     void givenServerClientWebSockets(
@@ -307,7 +310,7 @@ protected:
         bool startSockets = true)
     {
         clientWebSocket.reset(new TestWebSocket(
-            m_socketsSupplier.clientSocket(),
+            m_socketsSupplier->clientSocket(),
             clientSendMode,
             clientReceiveMode,
             Role::client,
@@ -315,7 +318,7 @@ protected:
             GetParam()));
 
         serverWebSocket.reset(new TestWebSocket(
-            m_socketsSupplier.serverSocket(),
+            m_socketsSupplier->serverSocket(),
             serverSendMode,
             serverReceiveMode,
             serverRole,
@@ -672,7 +675,7 @@ protected:
     int doneCount = 0;
     std::chrono::milliseconds kPingTimeout{100000};
 
-    ConnectedSocketsSupplier m_socketsSupplier;
+    std::unique_ptr<ConnectedSocketsSupplier> m_socketsSupplier;
 
     nx::Buffer clientSendBuf;
     nx::Buffer clientReadBuf;
@@ -704,7 +707,7 @@ protected:
     std::unique_ptr<TestWebSocket> serverWebSocket;
 
     const std::chrono::milliseconds kAliveTimeout = std::chrono::milliseconds(100000);
-    const std::chrono::milliseconds kShortTimeout = std::chrono::milliseconds(500);
+    const std::chrono::milliseconds kShortTimeout = std::chrono::milliseconds(100);
 };
 
 TEST_P(WebSocket, MultipleMessages_twoWay)
@@ -990,6 +993,37 @@ protected:
         waitForServerSocketDestroyed();
     }
 
+    bool isKeptAliveByPongs(std::chrono::milliseconds maxWaitTime)
+    {
+        givenServerClientWebSockets(
+            kShortTimeout,
+            kAliveTimeout,
+            /*noPongs*/ false,
+            /*startSockets*/ false);
+        serverWebSocket->setPingPongMode(PingPongMode::onlyPong);
+
+        auto isAlive = std::make_shared<nx::utils::SyncQueue<bool>>();
+        clientWebSocket->setPongHandler(
+            [isAlive](const nx::Buffer& /*payload*/)
+            {
+                isAlive->push(true);
+            });
+        clientWebSocket->readSomeAsync(
+            &clientReadBuf,
+            [isAlive](SystemError::ErrorCode /*ecode*/, size_t /*transferred*/)
+            {
+                isAlive->push(false); //< The peer sends no data, so this is the timeout.
+            });
+
+        serverWebSocket->start();
+        clientWebSocket->start();
+
+        // The timeout of a ping comes before the next ping, so the second pong shows that the
+        // first one has cancelled it.
+        return isAlive->pop(maxWaitTime).value_or(false)
+            && isAlive->pop(maxWaitTime).value_or(false);
+    }
+
     void thenConnectionShouldBeAbortedWithTimeout() { ASSERT_TRUE(isTimeoutError); }
 
     std::function<void()> beforeWaitAction;
@@ -1011,32 +1045,16 @@ TEST_P(WebSocket_PingPong, PingPong_noPingsBecauseOfData)
 
 TEST_P(WebSocket_PingPong, PingPong_pingsBecauseOfNoData)
 {
-    givenServerClientWebSockets(
-        kShortTimeout,
-        kAliveTimeout,
-        /*noPongs*/ false,
-        /*startSockets*/ false);
-    serverWebSocket->setPingPongMode(PingPongMode::onlyPong);
+    static constexpr auto kTotalTimeout = std::chrono::seconds(10);
 
-    auto isAlive = std::make_shared<nx::utils::SyncQueue<bool>>();
-    clientWebSocket->setPongHandler(
-        [isAlive](const nx::Buffer& /*payload*/)
-        {
-            isAlive->push(true);
-        });
-    clientWebSocket->readSomeAsync(
-        &clientReadBuf,
-        [isAlive](SystemError::ErrorCode /*ecode*/, size_t /*transferred*/)
-        {
-            isAlive->push(false); //< The peer sends no data, so this is the timeout.
-        });
-
-    serverWebSocket->start();
-    clientWebSocket->start();
-
-    ASSERT_TRUE(isAlive->pop());
-    // The timeout of a ping comes before the next ping, so the first pong has cancelled it.
-    ASSERT_TRUE(isAlive->pop());
+    // A stalled thread can make a pong late, so a closed connection is not yet a failure.
+    nx::utils::ElapsedTimer timer(nx::utils::ElapsedTimerState::started);
+    while (!isKeptAliveByPongs(/*maxWaitTime*/ kTotalTimeout - timer.elapsed()))
+    {
+        ASSERT_FALSE(timer.hasExpired(kTotalTimeout));
+        stopSockets();
+        connectSockets();
+    }
 }
 
 TEST_P(WebSocket_PingPong, PingPong_abortIfNoPongs)

@@ -122,7 +122,7 @@ void AsyncClientMock::getMapping(
         return m_tasks.push(
             [callback]
             {
-                callback(std::unexpected(ErrorCode::unknown));
+                callback(std::unexpected(ErrorCode::noSuchEntryInArray));
             });
     }
 

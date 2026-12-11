@@ -15,6 +15,7 @@ const HostAddress kInternalIp("192.168.0.10");
 const HostAddress kInitialExternalIp("12.34.56.78");
 const HostAddress kChangedExternalIp("34.56.78.91");
 constexpr quint16 kMappedPort = 7001;
+constexpr quint16 kOtherMappedPort = 8001;
 constexpr quint16 kHttpPort = 80;
 constexpr quint16 kExistingExternalPort = 6666;
 constexpr auto kWaitTimeout = 30s; //< Below the CI per-test time limit.
@@ -117,25 +118,36 @@ TEST_F(UpnpPortMapper, CheckMappings)
         {
             queue7001.push(std::move(info));
         }));
+    nx::utils::TestSyncQueue<SocketAddress> queue8001(kWaitTimeout);
+    nx::utils::TestSyncQueue<SocketAddress> queueRestored8001(kWaitTimeout);
+    bool isLost = false;
+    EXPECT_TRUE(portMapper.enableMapping(
+        kOtherMappedPort,
+        PortMapper::Protocol::tcp,
+        [&](SocketAddress info)
+        {
+            if (info.port == 0)
+                isLost = true;
+            else
+                (isLost ? queueRestored8001 : queue8001).push(std::move(info));
+        }));
 
     EXPECT_EQ(kInitialExternalIp, queue7001.pop().address);
-    EXPECT_EQ(portMapper.clientMock().mappingsCount(), 1U);
-    portMapper.clientMock().mappings().clear();
-
-    // Wait for mapping to be restored.
-    std::this_thread::sleep_for(std::chrono::milliseconds(300));
-    EXPECT_EQ(portMapper.clientMock().mappings().size(), 1U);
-
-    // Wait a little longer to be sure nothing got broken.
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    EXPECT_EQ(portMapper.clientMock().mappings().size(), 1U);
+    const auto map8001 = queue8001.pop();
+    EXPECT_EQ(portMapper.clientMock().mappingsCount(), 2U);
 
     EXPECT_TRUE(portMapper.disableMapping(kMappedPort, PortMapper::Protocol::tcp));
-    EXPECT_EQ(portMapper.clientMock().mappingsCount(), 0U);
+    EXPECT_TRUE(portMapper.clientMock().rmMapping(map8001.port, PortMapper::Protocol::tcp));
 
-    // This time mapping wound get restored.
-    std::this_thread::sleep_for(std::chrono::milliseconds(300));
-    EXPECT_EQ(portMapper.clientMock().mappings().size(), 0U);
+    EXPECT_EQ(kInitialExternalIp, queueRestored8001.pop().address);
+
+    // The check goes over the ports in ascending order, so it has also passed the disabled one.
+    const auto mappings = portMapper.clientMock().mappings();
+    EXPECT_EQ(mappings.size(), 1U);
+    if (!mappings.empty())
+        EXPECT_EQ(SocketAddress(kInternalIp, kOtherMappedPort), mappings.begin()->second.first);
+
+    EXPECT_TRUE(portMapper.disableMapping(kOtherMappedPort, PortMapper::Protocol::tcp));
 }
 
 TEST_F(UpnpPortMapper, ChangeExternalIp)
