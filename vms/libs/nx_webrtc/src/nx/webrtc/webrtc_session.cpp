@@ -4,6 +4,7 @@
 
 #include <nx/network/aio/aio_thread.h>
 #include <nx/utils/crypt/linux_passwd_crypt.h>
+#include <nx/utils/datetime.h>
 #include <nx/utils/random.h>
 #include <nx/vms/common/system_context.h>
 
@@ -795,6 +796,20 @@ std::vector<nx::Uuid> Session::setCameras(
     if (topologyChanged && m_tracker && m_tracker->isStarted())
         m_tracker->sendOffer();
     return retargeted;
+}
+
+void Session::seekPendingCameraSet(int64_t timestampUs, std::optional<Consumer::RtpRebase> rebase)
+{
+    if (!m_pendingCameraSet)
+        return;
+
+    m_pendingCameraSet->positionMs = std::nullopt;
+    if (timestampUs != DATETIME_NOW)
+        m_pendingCameraSet->positionMs = std::chrono::milliseconds(timestampUs / 1000);
+
+    // The set keeps its own seq, which the peer waits for in the acknowledgement.
+    if (rebase && rebase->rtpBase90k >= 0 && m_pendingCameraSet->rebase)
+        m_pendingCameraSet->rebase->rtpBase90k = rebase->rtpBase90k;
 }
 
 std::vector<nx::Uuid> Session::applyCameraSet(

@@ -259,6 +259,12 @@ public:
         std::optional<Consumer::RtpRebase> rebase = std::nullopt);
 
     /**
+     * Moves a camera set kept for the end of an offer round to a seek that came after it.
+     * @param timestampUs The target of the seek, DATETIME_NOW for live.
+     */
+    void seekPendingCameraSet(int64_t timestampUs, std::optional<Consumer::RtpRebase> rebase);
+
+    /**
      * Marks that a renegotiation offer is on the wire; the Tracker calls this from sendOffer().
      * While one is in flight, createProvider/removeProvider queue the change instead of mutating
      * the track set, so an answer never has to reconcile against a track added mid-round.

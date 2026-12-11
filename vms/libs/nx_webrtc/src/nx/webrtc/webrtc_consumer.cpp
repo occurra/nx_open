@@ -153,6 +153,7 @@ void Consumer::seek(
             }
             else
             {
+                m_session->seekPendingCameraSet(timestampUs, rebase);
                 for (const auto& provider: m_session->allProviders())
                     doSeek(timestampUs, provider, handler);
             }
