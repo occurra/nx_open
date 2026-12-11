@@ -18,6 +18,7 @@
 #include <nx/reflect/json/object.h>
 #include <nx/reflect/json/raw_json_text.h>
 #include <nx/reflect/json/serializer.h>
+#include <nx/reflect/json/utils.h>
 
 #include "serialization_acceptance_tests.h"
 
