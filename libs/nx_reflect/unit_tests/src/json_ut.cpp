@@ -960,7 +960,11 @@ TEST_F(Json, DepthLimit)
     const auto [_, result] = json::deserialize<std::vector<int>>(std::string(1'000'000, '['));
     ASSERT_FALSE(result);
     ASSERT_EQ(result.errorDescription, "JSON nesting is too deep");
-    ASSERT_FALSE(std::get<1>(json::compactJson(std::string(1'000'000, '{'))));
+    std::string objects;
+    for (int i = 0; i < 200'000; ++i)
+        objects += "{\"a\":";
+    ASSERT_EQ(
+        std::get<1>(json::compactJson(objects)).errorDescription, "JSON nesting is too deep");
 
     const auto [value, ok] = json::deserialize<std::vector<int>>("[1, 2, 3]");
     ASSERT_TRUE(ok);
