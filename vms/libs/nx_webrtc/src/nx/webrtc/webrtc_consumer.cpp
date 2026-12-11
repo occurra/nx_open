@@ -129,9 +129,8 @@ void Consumer::seek(
                         // same contract a live in-place switch uses.
                         m_session->muxer()->setPendingRtpRebase(
                             provider->deviceId(),
-                            timestampUs != DATETIME_NOW
-                                ? std::optional(rebase->seq)
-                                : std::nullopt,
+                            timestampUs != DATETIME_NOW ? std::optional(rebase->seq)
+                                                        : std::nullopt,
                             rebase->rtpBase90k);
                     }
                 }
@@ -420,7 +419,9 @@ void Consumer::sendMetadata(const QnConstCompressedMetadataPtr& metadata)
     json.append(metadata->data(), metadata->dataSize());
     json.append("}");
     m_streamer->ice()->writeDataChannelString(
-        json, metadata->deviceId, DataChannel::Delivery::unreliable);
+        json,
+        metadata->deviceId,
+        DataChannel::Delivery::unreliable);
 }
 
 void Consumer::sendVideoOverDataChannel(const QnConstAbstractMediaDataPtr& media)
@@ -433,7 +434,9 @@ void Consumer::sendVideoOverDataChannel(const QnConstAbstractMediaDataPtr& media
     while (!m_needStop && dataChannelVideo.getNextPacket(message))
     {
         m_streamer->ice()->writeDataChannelBinary(
-            std::move(message), deviceId, DataChannel::Delivery::partiallyReliable);
+            std::move(message),
+            deviceId,
+            DataChannel::Delivery::partiallyReliable);
     }
     if (isSyncPointDue(media))
         sendSyncPoint(deviceId);
@@ -487,9 +490,8 @@ void Consumer::sendSyncPoint(nx::Uuid deviceId)
 {
     const auto emitted = [](const FfmpegMuxer::PacketTimestamp& timestamps)
     {
-        return timestamps.ntpTimestamp != 0
-            ? std::optional(timestamps)
-            : std::optional<FfmpegMuxer::PacketTimestamp>();
+        return timestamps.ntpTimestamp != 0 ? std::optional(timestamps)
+                                            : std::optional<FfmpegMuxer::PacketTimestamp>();
     };
 
     // The video of a camera on the data channel has its own timeline there; its RTP video
@@ -649,7 +651,7 @@ void Consumer::processNextData()
         }
 
         if ((media->dataType == QnAbstractMediaData::VIDEO
-                || media->dataType == QnAbstractMediaData::AUDIO)
+             || media->dataType == QnAbstractMediaData::AUDIO)
             && isSyncPointDue(media))
         {
             sendSyncPoint(deviceId);

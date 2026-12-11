@@ -305,7 +305,7 @@ void Streamer::onDataChannelString(const std::string& data, int /*streamId*/)
         // camera directly, letting the client bind that m-line to the new device. Extra
         // arrivals/departures ride the single offer setCameras sends and need no ack here.
         // seq/rtpBase ride at the top level, the same rebase a seek carries, applied to every
-        // retargeted camera so the player can discard the previous camera's frames by RTP.
+        // arriving camera so the player can discard the previous camera's frames by RTP.
         for (const auto& deviceId: m_session->setCameras(cameras, positionMs, parseRtpRebase(d)))
             handleStreamStatus(deviceId, Consumer::StreamStatus::success, parseSeq(d));
         return;
