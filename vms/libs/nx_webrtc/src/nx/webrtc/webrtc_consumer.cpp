@@ -257,6 +257,10 @@ void Consumer::resume(
                 handler(provider ? provider->deviceId() : deviceId, status);
             };
 
+            // The peer resumes each camera by name, but all of them at one position.
+            if (positionUs)
+                m_session->seekPendingCameraSet(*positionUs, rebase);
+
             if (!deviceId.isNull())
             {
                 auto provider = m_session->provider(deviceId);
