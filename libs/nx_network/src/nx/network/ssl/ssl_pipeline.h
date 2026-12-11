@@ -127,7 +127,7 @@ private:
 
     int handleSslIoResult(int result);
     std::string sslErrorCodeToString(int errorCode);
-    void analyzeSslErrorQueue(bool* fatalErrorFound);
+    void logSslErrorQueue();
 
     static int bioRead(BIO* b, char* out, int outl);
     static int bioWrite(BIO* b, const char* in, int inl);

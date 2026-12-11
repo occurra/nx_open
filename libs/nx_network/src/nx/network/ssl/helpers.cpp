@@ -16,7 +16,13 @@ namespace {
 template<typename Chain>
 auto toOpenSSL(const Chain& chain)
 {
-    auto result = nx::wrapUnique(sk_X509_new(NULL), &sk_X509_free);
+    // sk_X509_free is a macro in OpenSSL 3, so its address cannot be taken.
+    auto result = nx::wrapUnique(
+        sk_X509_new(NULL),
+        [](STACK_OF(X509)* stack)
+        {
+            sk_X509_free(stack);
+        });
 
     for (const auto& cert: chain)
         sk_X509_push(result.get(), cert.x509());

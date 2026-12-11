@@ -1234,9 +1234,30 @@ TEST_F(SslSocketCustomSslContext, connect_to_server_without_certificate_fails)
 class SslSocketProtocolSet: public SslSocketCertificateSelection
 {
 protected:
+    virtual void TearDown() override
+    {
+        setServerProtocolList("tls1_2|tls1_3");
+        SslSocketCertificateSelection::TearDown();
+    }
+
     void setServerProtocolList(const std::string& protocols)
     {
         Context::instance()->setAllowedServerVersions(protocols);
+    }
+
+    void allowServerProtocolsBelowTls1_2()
+    {
+        SSL_CTX_set_security_level(Context::instance()->defaultServerContext().get(), 0);
+    }
+
+    void assertSocketThatAcceptsAnyCertificateConnects()
+    {
+        auto socket = SocketFactory::createStreamSocket(
+            ssl::kAcceptAnyCertificate,
+            /*sslRequired*/ true);
+        ASSERT_TRUE(socket->connect(serverEndpoint(), kNoTimeout));
+        const char data = 'x';
+        ASSERT_EQ(1, socket->send(&data, 1)) << SystemError::getLastOSErrorText();
     }
 
     void assertConnectionCanBeEstablishedUsingProtocol(int protocol)
@@ -1268,11 +1289,19 @@ TEST_F(SslSocketProtocolSet, protocol_list_can_be_modified_in_runtime)
 {
     // Server is already listening.
 
-    setServerProtocolList("tls1_1|tls1_2");
-    assertConnectionCanBeEstablishedUsingProtocol(TLS1_VERSION);
+    setServerProtocolList("tls1_2|tls1_3");
+    assertConnectionCanBeEstablishedUsingProtocol(TLS1_1_VERSION);
 
-    setServerProtocolList("tls1_2");
-    assertConnectionCannotBeEstablishedUsingProtocol(TLS1_VERSION);
+    setServerProtocolList("tls1_3");
+    assertConnectionCannotBeEstablishedUsingProtocol(TLS1_1_VERSION);
+}
+
+TEST_F(SslSocketProtocolSet, socket_that_accepts_any_certificate_connects_over_tls1_1)
+{
+    setServerProtocolList("tls1_1");
+    allowServerProtocolsBelowTls1_2();
+
+    assertSocketThatAcceptsAnyCertificateConnects();
 }
 
 //-------------------------------------------------------------------------------------------------

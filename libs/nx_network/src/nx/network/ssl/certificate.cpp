@@ -282,8 +282,8 @@ static bool getSubjectAltNamesText(const X509* x509, std::string* result)
         return true;
     }
 
-    // Remove leading comma and tailing '\n'.
-    *result = std::string(buf->data + 2, buf->length - 3);
+    // Remove the leading comma.
+    *result = std::string(buf->data + 2, buf->length - 2);
     return true;
 }
 
