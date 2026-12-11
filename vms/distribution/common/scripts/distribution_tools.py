@@ -118,18 +118,6 @@ def ffmpeg_files(source_dir):
             yield file
 
 
-def openssl_files(source_dir):
-    if is_windows():
-        templates = ['libcrypto-1_1-x64', 'libssl-1_1-x64']
-    else:
-        templates = ['crypto*', 'ssl*']
-
-    for template in templates:
-        files = find_files_by_template(source_dir, dynamic_library_filename(template, None, '*'))
-        for file in files:
-            yield file
-
-
 def quazip_files_to(source_dir):
     yield os.path.join(source_dir, dynamic_library_filename('quazip'))
 

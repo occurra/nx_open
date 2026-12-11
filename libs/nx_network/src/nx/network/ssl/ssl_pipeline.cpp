@@ -282,23 +282,15 @@ int Pipeline::handleSslIoResult(int resultCode)
 
         case SSL_ERROR_SSL:
         {
-            bool fatalErrorFound = false;
-            analyzeSslErrorQueue(&fatalErrorFound);
-            if (fatalErrorFound)
-            {
-                m_eof = true;
-                m_failed = true;
-                SystemError::setLastErrorCode(
-                    m_state < State::handshakeDone ? SystemError::sslHandshakeError
-                                                   : SystemError::connectionReset);
+            // OpenSSL forbids any further I/O on the connection after this error.
+            logSslErrorQueue();
+            m_eof = true;
+            m_failed = true;
+            SystemError::setLastErrorCode(
+                m_state < State::handshakeDone ? SystemError::sslHandshakeError
+                                               : SystemError::connectionReset);
 
-                return utils::bstream::StreamIoError::nonRecoverableError;
-            }
-
-            // NOTE: Socket API does not provide a way to report logical error.
-            // So, have to emulate some recoverable OS error here.
-            SystemError::setLastErrorCode(SystemError::interrupted);
-            return utils::bstream::StreamIoError::osError;
+            return utils::bstream::StreamIoError::nonRecoverableError;
         }
 
         case SSL_ERROR_SYSCALL:
@@ -349,26 +341,13 @@ std::string Pipeline::sslErrorCodeToString(int errorCode)
     }
 }
 
-void Pipeline::analyzeSslErrorQueue(bool* fatalErrorFound)
+void Pipeline::logSslErrorQueue()
 {
     char errText[1024];
-    *fatalErrorFound = false;
-
-    while (int errCode = ERR_get_error())
+    while (const auto errCode = ERR_get_error())
     {
         ERR_error_string_n(errCode, errText, sizeof(errText));
-
-        // NOTE: During handshake considering every error to be fatal since re-handshake is not
-        // implemented and is pretty much useless.
-        if (ERR_FATAL_ERROR(errCode) || m_state < State::handshakeDone)
-        {
-            NX_DEBUG(this, "SSL fatal error %1. %2", errCode, errText);
-            *fatalErrorFound = true;
-        }
-        else
-        {
-            NX_VERBOSE(this, "SSL non fatal error %1. %2", errCode, errText);
-        }
+        NX_DEBUG(this, "SSL error %1. %2", errCode, errText);
     }
 }
 

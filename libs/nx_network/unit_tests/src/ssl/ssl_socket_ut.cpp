@@ -1268,11 +1268,11 @@ TEST_F(SslSocketProtocolSet, protocol_list_can_be_modified_in_runtime)
 {
     // Server is already listening.
 
-    setServerProtocolList("tls1_1|tls1_2");
-    assertConnectionCanBeEstablishedUsingProtocol(TLS1_VERSION);
+    setServerProtocolList("tls1_2|tls1_3");
+    assertConnectionCanBeEstablishedUsingProtocol(TLS1_1_VERSION);
 
-    setServerProtocolList("tls1_2");
-    assertConnectionCannotBeEstablishedUsingProtocol(TLS1_VERSION);
+    setServerProtocolList("tls1_3");
+    assertConnectionCannotBeEstablishedUsingProtocol(TLS1_1_VERSION);
 }
 
 //-------------------------------------------------------------------------------------------------
