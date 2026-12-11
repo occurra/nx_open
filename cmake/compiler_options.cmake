@@ -161,7 +161,8 @@ foreach(sanitizer ${enabledSanitizers})
         file(TO_NATIVE_PATH ${cl_lib_dir} cl_lib_dir)
 
         if(sanitizer STREQUAL "address")
-            # Select the proper build type of ASan library, because mixing /MD and /MDd produces false positives.
+            # Select the proper build type of ASan library, because mixing /MD and /MDd produces
+            # false positives.
             if(CMAKE_BUILD_TYPE STREQUAL "Debug")
                 set(asan_name_prefix "clang_rt.asan_dbg_dynamic")
             else()
@@ -462,7 +463,6 @@ if(NOT compilerMsvc)
         -Wno-unknown-pragmas
         -Wno-ignored-qualifiers
         -Wno-dangling-else #< Skip, because style guide require "if else" without braces for single line bodies.
-        -Wno-error=deprecated-declarations #< Used in code and can't stop build.
         -Wno-error=expansion-to-defined #< QT_COMPILER_SUPPORTS_HERE(*) macro, /wd5105 analog.
         $<$<COMPILE_LANGUAGE:CXX>:-Werror=reorder>
         $<$<COMPILE_LANGUAGE:CXX>:-Werror=delete-non-virtual-dtor>
@@ -496,9 +496,9 @@ if(NOT compilerMsvc)
 endif()
 
 if(LINUX)
-    # The two compilers that we use for building VMS project (gcc and clang) use different defaults:
-    # gcc uses "--disable-new-dtags", while clang uses "--enable-new-dtags", so we have to specify
-    # this option explicitly.
+    # The two compilers that we use for building VMS project (gcc and clang) use different
+    # defaults: gcc uses "--disable-new-dtags", while clang uses "--enable-new-dtags", so we have
+    # to specify this option explicitly.
     string(APPEND CMAKE_EXE_LINKER_FLAGS " -Wl,--disable-new-dtags")
     string(APPEND CMAKE_SHARED_LINKER_FLAGS " -rdynamic -Wl,--disable-new-dtags")
 

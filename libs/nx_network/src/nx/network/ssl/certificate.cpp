@@ -13,7 +13,9 @@
     #include <ranges>
     #include <span>
 
+    #include <openssl/core_names.h>
     #include <openssl/err.h>
+    #include <openssl/rsa.h>
     #include <openssl/x509v3.h>
 
     #include <QtCore/QDir>
@@ -105,7 +107,7 @@ bool validateKey(EVP_PKEY* pkey, std::string* errorMessage)
     auto keyType = EVP_PKEY_id(pkey);
 
     // Fail on invalid RSA lengths.
-    if (keyType == EVP_PKEY_RSA && RSA_bits(EVP_PKEY_get0_RSA(pkey)) == 16384)
+    if (keyType == EVP_PKEY_RSA && EVP_PKEY_get_bits(pkey) == 16384)
     {
         setErrorAndLog(errorMessage, "Invalid RSA key length (16384). Failing load.");
         return false;
@@ -167,6 +169,15 @@ static std::vector<uint8_t> bignumToByteArray(const BIGNUM* value)
     return result;
 }
 
+static std::vector<uint8_t> bignumParam(const EVP_PKEY* pkey, const std::string& name)
+{
+    BIGNUM* value = nullptr;
+    if (!EVP_PKEY_get_bn_param(pkey, name.c_str(), &value))
+        return {};
+    const auto valueGuard = nx::wrapUnique(value, &BN_free);
+    return bignumToByteArray(value);
+}
+
 static std::vector<uint8_t> bitStringToByteArray(const ASN1_BIT_STRING* s)
 {
     return s ? std::vector<uint8_t>(s->data, s->data + s->length) : std::vector<uint8_t>();
@@ -190,14 +201,11 @@ static Certificate::KeyInformation fillPublicKeyInformation(EVP_PKEY* pkey)
     switch (result.algorithmId)
     {
         case EVP_PKEY_RSA:
-        {
-            const RSA* rsa = EVP_PKEY_get0_RSA(pkey);
-            result.modulus = bignumToByteArray(RSA_get0_n(rsa));
-            result.rsa = {bignumToByteArray(RSA_get0_e(rsa)), RSA_bits(rsa)};
+            result.modulus = bignumParam(pkey, OSSL_PKEY_PARAM_RSA_N);
+            result.rsa = {bignumParam(pkey, OSSL_PKEY_PARAM_RSA_E), EVP_PKEY_get_bits(pkey)};
             break;
-        }
         case EVP_PKEY_DSA:
-            result.modulus = bignumToByteArray(DSA_get0_pub_key(EVP_PKEY_get0_DSA(pkey)));
+            result.modulus = bignumParam(pkey, OSSL_PKEY_PARAM_PUB_KEY);
             break;
     }
     return result;
@@ -565,14 +573,14 @@ bool X509Certificate::parsePem(
 
 bool X509Certificate::isValid(const std::chrono::seconds& maxDuration) const
 {
-    const auto notBefore = X509_get_notBefore(m_x509.get());
+    const auto notBefore = X509_get0_notBefore(m_x509.get());
     if (notBefore && X509_cmp_time(notBefore, NULL) > 0)
     {
         NX_DEBUG(this, "Certificate is from the future %1", toString(notBefore));
         return false;
     }
 
-    const auto notAfter = X509_get_notAfter(m_x509.get());
+    const auto notAfter = X509_get0_notAfter(m_x509.get());
     if (notAfter && X509_cmp_time(notAfter, NULL) < 0)
     {
         NX_DEBUG(this, "Certificate is expired %1", toString(notAfter));
@@ -596,8 +604,8 @@ bool X509Certificate::isValid(const std::chrono::seconds& maxDuration) const
 
 std::optional<std::chrono::seconds> X509Certificate::duration() const
 {
-    const auto notBefore = X509_get_notBefore(m_x509.get());
-    const auto notAfter = X509_get_notAfter(m_x509.get());
+    const auto notBefore = X509_get0_notBefore(m_x509.get());
+    const auto notAfter = X509_get0_notAfter(m_x509.get());
 
     int durationD = 0, durationS = 0;
     if (!ASN1_TIME_diff(&durationD, &durationS, notBefore, notAfter))
@@ -1002,29 +1010,9 @@ static bool setDnsName(X509* x509, const std::string& dnsName)
 
 PKeyPtr generateKey(int length /*= kRsaLength*/)
 {
-    PKeyPtr nullValue = PKeyPtr(nullptr, [](EVP_PKEY*) {});
-
-    auto number = nx::wrapUnique(BN_new(), &BN_free);
-    if (!number || !BN_set_word(number.get(), RSA_F4))
-    {
-        NX_WARNING(typeid(Certificate), "Unable to generate big number");
-        return nullValue;
-    }
-
-    auto rsa = nx::wrapUnique(RSA_new(), &RSA_free);
-    if (!rsa || !RSA_generate_key_ex(rsa.get(), length, number.get(), NULL))
-    {
-        NX_WARNING(typeid(Certificate), "Unable to generate RSA");
-        return nullValue;
-    }
-
-    auto pkey = nx::wrapUnique(EVP_PKEY_new(), &EVP_PKEY_free);
-    if (!pkey || !EVP_PKEY_assign_RSA(pkey.get(), rsa.release()))
-    {
-        NX_WARNING(typeid(Certificate), "Unable to generate PKEY");
-        return nullValue;
-    }
-
+    auto pkey = nx::wrapUnique(EVP_RSA_gen((unsigned int) length), &EVP_PKEY_free);
+    if (!pkey)
+        NX_WARNING(typeid(Certificate), "Unable to generate RSA key of %1 bits", length);
     return pkey;
 }
 
@@ -1177,12 +1165,12 @@ std::string makeCertificate(
     if (!x509 || !X509_set_version(x509.get(), 2) //< x509.v3
         || !ASN1_INTEGER_set(X509_get_serialNumber(x509.get()), *serialNumber)
         || !ASN1_TIME_adj(
-            X509_get_notBefore(x509.get()),
+            X509_getm_notBefore(x509.get()),
             now,
             /*offset_day*/ 0,
             notBeforeAdjust.count())
         || !ASN1_TIME_adj(
-            X509_get_notAfter(x509.get()),
+            X509_getm_notAfter(x509.get()),
             now,
             /*offset_day*/ 0,
             notAfterAdjust.count())

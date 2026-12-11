@@ -5,9 +5,6 @@
 #include <cstdio>
 
 #include <openssl/evp.h>
-#include <openssl/md4.h>
-#include <openssl/md5.h>
-#include <openssl/sha.h>
 
 #include <QtCore/QIODevice>
 
@@ -34,96 +31,22 @@ private:
     QByteArray m_result;
 };
 
-class QnMd4CryptographicHashPrivate: public QnCryptographicHashPrivate
-{
-public:
-    virtual void init() override { MD4_Init(&ctx); }
-    virtual void update(const char* data, int length) override { MD4_Update(&ctx, data, length); }
-    virtual void final(unsigned char* result) override { MD4_Final(result, &ctx); }
-    virtual int size() const override { return MD4_DIGEST_LENGTH; }
-    virtual QnCryptographicHashPrivate* clone() const override
-    {
-        return new QnMd4CryptographicHashPrivate(*this);
-    }
-
-private:
-    MD4_CTX ctx;
-};
-
-class QnMd5CryptographicHashPrivate: public QnCryptographicHashPrivate
-{
-public:
-    virtual void init() override { MD5_Init(&ctx); }
-    virtual void update(const char* data, int length) override { MD5_Update(&ctx, data, length); }
-    virtual void final(unsigned char* result) override { MD5_Final(result, &ctx); }
-    virtual int size() const override { return MD5_DIGEST_LENGTH; }
-    virtual QnCryptographicHashPrivate* clone() const override
-    {
-        return new QnMd5CryptographicHashPrivate(*this);
-    }
-
-private:
-    MD5_CTX ctx;
-};
-
-class QnSha1CryptographicHashPrivate: public QnCryptographicHashPrivate
-{
-public:
-    virtual void init() override { SHA1_Init(&ctx); }
-    virtual void update(const char* data, int length) override { SHA1_Update(&ctx, data, length); }
-    virtual void final(unsigned char* result) override { SHA1_Final(result, &ctx); }
-    virtual int size() const override { return SHA_DIGEST_LENGTH; }
-    virtual QnCryptographicHashPrivate* clone() const override
-    {
-        return new QnSha1CryptographicHashPrivate(*this);
-    }
-
-private:
-    SHA_CTX ctx;
-};
-
-class QnSha256CryptographicHashPrivate: public QnCryptographicHashPrivate
-{
-public:
-    virtual void init() override { SHA256_Init(&ctx); }
-    virtual void update(const char* data, int length) override
-    {
-        SHA256_Update(&ctx, data, length);
-    }
-    virtual void final(unsigned char* result) override { SHA256_Final(result, &ctx); }
-    virtual int size() const override { return SHA256_DIGEST_LENGTH; }
-    virtual QnCryptographicHashPrivate* clone() const override
-    {
-        return new QnSha256CryptographicHashPrivate(*this);
-    }
-
-private:
-    SHA256_CTX ctx;
-};
-
 using EvpFunc = const EVP_MD* (*)();
 
 class EvpDigestCalculator: public QnCryptographicHashPrivate
 {
 public:
-    EvpDigestCalculator(EvpFunc evpFunc, int digestLen):
-        m_evpFunc(evpFunc),
-        m_digestLen(digestLen)
+    EvpDigestCalculator(EvpFunc evpFunc):
+        m_evpFunc(evpFunc)
     {
     }
 
-    ~EvpDigestCalculator()
-    {
-        if (m_ctx)
-        {
-            EVP_MD_CTX_destroy(m_ctx);
-            m_ctx = nullptr;
-        }
-    }
+    ~EvpDigestCalculator() { EVP_MD_CTX_free(m_ctx); }
 
     virtual void init() override
     {
-        m_ctx = EVP_MD_CTX_new();
+        if (!m_ctx)
+            m_ctx = EVP_MD_CTX_new();
         EVP_DigestInit_ex(m_ctx, m_evpFunc(), nullptr);
     }
 
@@ -134,15 +57,14 @@ public:
 
     virtual void final(unsigned char* result) override
     {
-        unsigned int len = m_digestLen;
-        EVP_DigestFinal_ex(m_ctx, result, &len);
+        EVP_DigestFinal_ex(m_ctx, result, nullptr);
     }
 
-    virtual int size() const override { return m_digestLen; }
+    virtual int size() const override { return EVP_MD_get_size(m_evpFunc()); }
 
     virtual QnCryptographicHashPrivate* clone() const override
     {
-        EvpDigestCalculator* obj = new EvpDigestCalculator(m_evpFunc, m_digestLen);
+        EvpDigestCalculator* obj = new EvpDigestCalculator(m_evpFunc);
         obj->m_ctx = EVP_MD_CTX_new();
         EVP_MD_CTX_copy_ex(obj->m_ctx, m_ctx);
         return obj;
@@ -150,27 +72,24 @@ public:
 
 private:
     EvpFunc m_evpFunc = nullptr;
-    int m_digestLen = 0;
     EVP_MD_CTX* m_ctx = nullptr;
 };
 
-class QnSha3256CryptographicHashPrivate: public EvpDigestCalculator
+template<EvpFunc evpFunc>
+class EvpHashPrivate: public EvpDigestCalculator
 {
 public:
-    QnSha3256CryptographicHashPrivate():
-        EvpDigestCalculator(EVP_sha3_256, SHA256_DIGEST_LENGTH)
+    EvpHashPrivate():
+        EvpDigestCalculator(evpFunc)
     {
     }
 };
 
-class QnSha3512CryptographicHashPrivate: public EvpDigestCalculator
-{
-public:
-    QnSha3512CryptographicHashPrivate():
-        EvpDigestCalculator(EVP_sha3_512, SHA512_DIGEST_LENGTH)
-    {
-    }
-};
+using QnMd5CryptographicHashPrivate = EvpHashPrivate<EVP_md5>;
+using QnSha1CryptographicHashPrivate = EvpHashPrivate<EVP_sha1>;
+using QnSha256CryptographicHashPrivate = EvpHashPrivate<EVP_sha256>;
+using QnSha3256CryptographicHashPrivate = EvpHashPrivate<EVP_sha3_256>;
+using QnSha3512CryptographicHashPrivate = EvpHashPrivate<EVP_sha3_512>;
 
 // -------------------------------------------------------------------------- //
 // QnCryptographicHash
@@ -179,9 +98,6 @@ QnCryptographicHash::QnCryptographicHash(Algorithm algorithm)
 {
     switch (algorithm)
     {
-        case Md4:
-            d.reset(new QnMd4CryptographicHashPrivate());
-            break;
         case Md5:
             d.reset(new QnMd5CryptographicHashPrivate());
             break;

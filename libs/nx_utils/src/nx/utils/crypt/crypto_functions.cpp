@@ -43,7 +43,7 @@ Key xorKeys(const Key& key1, const Key& key2)
 
 Key getKeyHash(const Key& key)
 {
-    EVP_MD_CTX* mdctx = EVP_MD_CTX_create();
+    EVP_MD_CTX* mdctx = EVP_MD_CTX_new();
     NX_ASSERT(mdctx);
     auto result = EVP_DigestInit_ex(mdctx, EVP_sha256(), nullptr);
     NX_ASSERT(result);
@@ -62,7 +62,7 @@ Key getKeyHash(const Key& key)
     NX_ASSERT(result);
     NX_ASSERT(len == kKeySize);
 
-    EVP_MD_CTX_destroy(mdctx);
+    EVP_MD_CTX_free(mdctx);
 
     return hash;
 }

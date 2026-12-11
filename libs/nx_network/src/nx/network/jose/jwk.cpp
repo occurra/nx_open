@@ -4,13 +4,16 @@
 
 #include <openssl/bio.h>
 #include <openssl/bn.h>
+#include <openssl/core_names.h>
 #include <openssl/err.h>
 #include <openssl/evp.h>
 #include <openssl/hmac.h>
+#include <openssl/param_build.h>
 #include <openssl/pem.h>
 #include <openssl/rsa.h>
 
 #include <nx/utils/base64.h>
+#include <nx/utils/std/cppnx.h>
 #include <nx/utils/uuid.h>
 
 namespace nx::network::jwk {
@@ -80,36 +83,57 @@ static std::string bnToBase64Url(const BIGNUM* bn)
     return b64;
 }
 
-static RSA* jwkToRsa(const Key& jwkKey)
+static std::string bignumParamToBase64Url(const EVP_PKEY* pkey, const std::string& name)
 {
-    RSA* rsa = RSA_new();
-    BIGNUM* n = BN_new();
-    BIGNUM* e = BN_new();
+    BIGNUM* bn = nullptr;
+    if (!EVP_PKEY_get_bn_param(pkey, name.c_str(), &bn))
+        return {};
+    const auto bnGuard = nx::wrapUnique(bn, &BN_free);
+    return bnToBase64Url(bn);
+}
 
+using BignumPtr = std::unique_ptr<BIGNUM, decltype(&BN_free)>;
+
+static BignumPtr base64UrlToBignum(const std::string& value)
+{
+    const std::string binary = nx::utils::fromBase64Url(value);
+    return BignumPtr(
+        BN_bin2bn((const unsigned char*) binary.data(), (int) binary.size(), nullptr),
+        &BN_free);
+}
+
+static EVP_PKEY* jwkToRsa(const Key& jwkKey)
+{
     if (!jwkKey.contains("n") || !jwkKey.contains("e"))
         return nullptr;
 
-    // Convert Base64URL encoded JWK parameters to BIGNUM
-    std::string nBin = nx::utils::fromBase64Url(*jwkKey.get<std::string>("n"));
-    BN_bin2bn((const unsigned char*) nBin.data(), nBin.size(), n);
-
-    std::string eBin = nx::utils::fromBase64Url(*jwkKey.get<std::string>("e"));
-    BN_bin2bn((const unsigned char*) eBin.data(), eBin.size(), e);
-
+    const auto n = base64UrlToBignum(*jwkKey.get<std::string>("n"));
+    const auto e = base64UrlToBignum(*jwkKey.get<std::string>("e"));
+    BignumPtr d(nullptr, &BN_free);
     if (jwkKey.contains("d"))
-    {
-        BIGNUM* d = BN_new();
-        std::string dBin = nx::utils::fromBase64Url(*jwkKey.get<std::string>("d"));
-        BN_bin2bn((const unsigned char*) dBin.data(), dBin.size(), d);
+        d = base64UrlToBignum(*jwkKey.get<std::string>("d"));
 
-        RSA_set0_key(rsa, n, e, d);
-    }
-    else
-    {
-        RSA_set0_key(rsa, n, e, nullptr);
-    }
+    const auto builder = nx::wrapUnique(OSSL_PARAM_BLD_new(), &OSSL_PARAM_BLD_free);
+    OSSL_PARAM_BLD_push_BN(builder.get(), OSSL_PKEY_PARAM_RSA_N, n.get());
+    OSSL_PARAM_BLD_push_BN(builder.get(), OSSL_PKEY_PARAM_RSA_E, e.get());
+    if (d)
+        OSSL_PARAM_BLD_push_BN(builder.get(), OSSL_PKEY_PARAM_RSA_D, d.get());
+    const auto params = nx::wrapUnique(OSSL_PARAM_BLD_to_param(builder.get()), &OSSL_PARAM_free);
 
-    return rsa;
+    const auto context =
+        nx::wrapUnique(EVP_PKEY_CTX_new_from_name(nullptr, "RSA", nullptr), &EVP_PKEY_CTX_free);
+    EVP_PKEY* pkey = nullptr;
+    if (EVP_PKEY_fromdata_init(context.get()) <= 0
+        || EVP_PKEY_fromdata(
+               context.get(),
+               &pkey,
+               d ? EVP_PKEY_KEYPAIR : EVP_PKEY_PUBLIC_KEY,
+               params.get())
+            <= 0)
+    {
+        return nullptr;
+    }
+    return pkey;
 }
 
 static std::expected<KeyPair, std::string /*error*/> generateEd25519KeyPair()
@@ -175,21 +199,14 @@ std::expected<KeyPair, std::string /*error*/> generateKeyPairForSigning(const Al
     // Key size for RSA, typically 2048 or 3072 bits for RS256
     const int keySize = 2048;
 
-    // Generate RSA key
-    RSA* rsa = RSA_new();
-    BIGNUM* bn = BN_new();
-    BN_set_word(bn, RSA_F4); // 65537 as the public exponent
-
-    RSA_generate_key_ex(rsa, keySize, bn, nullptr);
-
-    // Extract key components
-    const BIGNUM *rsa_n, *rsa_e, *rsa_d;
-    RSA_get0_key(rsa, &rsa_n, &rsa_e, &rsa_d);
+    const auto rsa = nx::wrapUnique(EVP_RSA_gen(keySize), &EVP_PKEY_free);
+    if (!rsa)
+        return std::unexpected<std::string>("EVP_RSA_gen failed");
 
     // Convert BIGNUMs to Base64URL encoded strings
-    std::string n_b64 = bnToBase64Url(rsa_n);
-    std::string e_b64 = bnToBase64Url(rsa_e);
-    std::string d_b64 = bnToBase64Url(rsa_d);
+    std::string n_b64 = bignumParamToBase64Url(rsa.get(), OSSL_PKEY_PARAM_RSA_N);
+    std::string e_b64 = bignumParamToBase64Url(rsa.get(), OSSL_PKEY_PARAM_RSA_E);
+    std::string d_b64 = bignumParamToBase64Url(rsa.get(), OSSL_PKEY_PARAM_RSA_D);
 
     const std::string kid = nx::Uuid::createUuid().toSimpleStdString();
 
@@ -213,10 +230,6 @@ std::expected<KeyPair, std::string /*error*/> generateKeyPairForSigning(const Al
     privateKey.set("e", e_b64);
     privateKey.set("d", d_b64);
     privateKey.setKeyOps({KeyOp::sign});
-
-    // Clean up
-    RSA_free(rsa);
-    BN_free(bn);
 
     // Return the key pair
     return KeyPair{.pub = publicKey, .priv = privateKey};
@@ -335,12 +348,9 @@ std::expected<ParsedKey, std::string /*error*/> parseKey(const Key& key)
 {
     if (key.alg() == "RS256")
     {
-        RSA* rsa = jwkToRsa(key);
-        if (!rsa)
+        EVP_PKEY* signing_key = jwkToRsa(key);
+        if (!signing_key)
             return std::unexpected<std::string>("Cannot convert JWK to RSA");
-
-        EVP_PKEY* signing_key = EVP_PKEY_new();
-        EVP_PKEY_assign_RSA(signing_key, rsa);
 
         return ParsedKey(std::make_unique<ParsedKeyImpl>(key.alg(), key.kid(), signing_key));
     }
