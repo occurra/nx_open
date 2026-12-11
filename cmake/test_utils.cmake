@@ -13,13 +13,14 @@ set_target_properties(unit_tests PROPERTIES FOLDER utils)
 set(testShardCount 12)
 
 # Registers the test as testShardCount processes, which ctest -j runs side by side. Each runs its
-# share of the cases. They are named `<target>_shard<i>_ut`, less the `_ut` of the target, because
-# CI selects the unit tests by that suffix.
+# share of the cases. The shards of `<name>_ut` are named `<name>_shard<i>_ut`, because CI selects
+# the unit tests by that suffix.
 function(nx_add_sharded_test target)
-    string(REGEX REPLACE "_ut$" "" base_name "${target}")
+    string(REGEX REPLACE "_(ut|ft)$" "" base_name "${target}")
+    string(REGEX MATCH "(ut|ft)$" suffix "${target}")
     math(EXPR last_shard "${testShardCount} - 1")
     foreach(shard RANGE ${last_shard})
-        set(name ${base_name}_shard${shard}_ut)
+        set(name ${base_name}_shard${shard}_${suffix})
         add_test(NAME ${name} COMMAND ${target})
         # GTEST_OUTPUT may name a directory, where gtest names the report after the binary. The
         # shards run one binary, so each gets a file name of its own.
