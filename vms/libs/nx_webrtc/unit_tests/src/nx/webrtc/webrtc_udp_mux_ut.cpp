@@ -92,6 +92,7 @@ TEST(WebRtcUdpMux, OnlyBindingRequestsIntroducePeers)
     stun::Message response;
     response.header.messageClass = stun::MessageClass::successResponse;
     response.header.method = stun::MethodType::bindingMethod;
+    response.header.transactionId = stun::Header::makeTransactionId();
     response.newAttribute<stun::attrs::UserName>("sess:peer");
     stun::MessageSerializer serializer;
     serializer.setAlwaysAddFingerprint(true);
