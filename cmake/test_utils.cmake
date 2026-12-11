@@ -10,8 +10,28 @@ add_custom_target(unit_tests)
 
 set_target_properties(unit_tests PROPERTIES FOLDER utils)
 
-function(nx_add_test target) # [NO_GTEST] [NO_QT] [NO_NX_UTILS] [NO_CTEST] ...
-    set(options NO_GTEST NO_QT NO_NX_UTILS NO_CTEST)
+set(testShardCount 12)
+
+# Registers the test as testShardCount processes, which ctest -j runs side by side. Each runs its
+# share of the cases. They are named `<target>_shard<i>_ut`, less the `_ut` of the target, because
+# CI selects the unit tests by that suffix.
+function(nx_add_sharded_test target)
+    string(REGEX REPLACE "_ut$" "" base_name "${target}")
+    math(EXPR last_shard "${testShardCount} - 1")
+    foreach(shard RANGE ${last_shard})
+        set(name ${base_name}_shard${shard}_ut)
+        add_test(NAME ${name} COMMAND ${target})
+        # GTEST_OUTPUT may name a directory, where gtest names the report after the binary. The
+        # shards run one binary, so each gets a file name of its own.
+        set_tests_properties(${name} PROPERTIES
+            ENVIRONMENT "GTEST_TOTAL_SHARDS=${testShardCount};GTEST_SHARD_INDEX=${shard}"
+            ENVIRONMENT_MODIFICATION "GTEST_OUTPUT=string_append:${name}.xml"
+            LABELS ${target})
+    endforeach()
+endfunction()
+
+function(nx_add_test target) # [NO_GTEST] [NO_QT] [NO_NX_UTILS] [SHARDED] ...
+    set(options NO_GTEST NO_QT NO_NX_UTILS SHARDED)
     set(oneValueArgs FOLDER)
     cmake_parse_arguments(NX_ADD_TEST "${options}"
         "${oneValueArgs}" #[[multiValueArgs]] "" ${ARGN})
@@ -53,7 +73,9 @@ function(nx_add_test target) # [NO_GTEST] [NO_QT] [NO_NX_UTILS] [NO_CTEST] ...
         ${NX_ADD_TEST_UNPARSED_ARGUMENTS}
     )
 
-    if(NOT NX_ADD_TEST_NO_CTEST) #< Otherwise the caller registers the test with ctest.
+    if(NX_ADD_TEST_SHARDED)
+        nx_add_sharded_test(${target})
+    else()
         add_test(NAME ${target} COMMAND ${target})
     endif()
 

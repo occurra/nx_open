@@ -4,6 +4,16 @@
 
 #include <vector>
 
+#if defined(_WIN32)
+// clang-format off: each header needs the one before it.
+    #include <winsock2.h>
+    #include <windows.h>
+    #include <timeapi.h>
+// clang-format on
+
+    #pragma comment(lib, "winmm.lib")
+#endif
+
 #include <gtest/gtest.h>
 
 #if defined(USE_GMOCK)
@@ -99,6 +109,11 @@ inline int runTest(
     InitFunction extraInit = nullptr,
     int gtestRunFlags = 0)
 {
+#if defined(_WIN32)
+    // The default period makes each short sleep last for about 15 ms.
+    timeBeginPeriod(/*uPeriod*/ 1);
+#endif
+
     nx::TestOptions::setModuleName(QFileInfo(QString::fromLocal8Bit(argv[0])).baseName());
 
     nx::setOnAssertHandler(
