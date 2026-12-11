@@ -198,6 +198,17 @@ TEST_F(WebRtcSession, aMlineThatStaysIsNotGivenAway)
     EXPECT_NE(midOf(m_third), m_firstMid);
 }
 
+TEST_F(WebRtcSession, aCameraThatLeftHasNoMlineWhenItTakesTheMlineOfAnotherCamera)
+{
+    setCameras({{m_first}});
+    ASSERT_EQ(midOf(m_second), -1);
+
+    setCameras({{m_second, {}, m_firstMid}});
+
+    EXPECT_EQ(midOf(m_second), m_firstMid);
+    EXPECT_EQ(midOf(m_first), -1);
+}
+
 TEST_F(WebRtcSession, aCameraOfAKeptSetStartsPausedInAPausedSession)
 {
     pauseAll();

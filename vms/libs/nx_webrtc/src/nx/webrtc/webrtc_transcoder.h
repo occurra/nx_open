@@ -58,6 +58,9 @@ public:
      */
     void retargetDevice(nx::Uuid from, nx::Uuid to);
 
+    /** Removes the encoders and the RTP timeline of the device. */
+    void removeDevice(nx::Uuid deviceId);
+
     // API for Consumer.
     /**
      * Feeds media to the device's encoder of its type, after the rebase a seek armed for the

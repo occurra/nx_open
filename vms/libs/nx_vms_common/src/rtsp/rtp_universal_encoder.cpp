@@ -93,6 +93,26 @@ quint8 getPayloadType(AVCodecID codec, bool isVideo)
     return isVideo ? kVideoPayloadType : kAudioPayloadType;
 }
 
+// The payload type of a video codec in a WebRTC session. Each codec has its own: a browser
+// rejects an m-line whose payload type changes its codec, as when a camera takes the m-line of a
+// camera with another codec. 97 is the dynamic payload type of audio.
+quint8 getWebRtcVideoPayloadType(AVCodecID codec)
+{
+    switch (codec)
+    {
+        case AV_CODEC_ID_H265:
+            return 98;
+        case AV_CODEC_ID_AV1:
+            return 99;
+        case AV_CODEC_ID_VP8:
+            return 100;
+        case AV_CODEC_ID_VP9:
+            return 101;
+        default:
+            return getPayloadType(codec, /*isVideo*/ true);
+    }
+}
+
 // The two G.711 variants: 8-bit 8 kHz mono, identical RTP packetization, differing only by
 // companding law and payload type (PCMU/0, PCMA/8). A camera that switches between them can keep
 // one RTP stream if both types are offered.
@@ -158,27 +178,17 @@ QString updatePayloadType(const QString& line, int payloadType)
     return result;
 }
 
-void fixProfileConstraints(QString& properties)
+// Declares the high profile, whatever the profile of the stream is. A browser decodes by the
+// stream and not by this value, but it rejects an m-line whose payload type changes its profile,
+// as when a camera takes the m-line of a camera with another profile.
+// #: Convert string like: profile-level-id=4D001E to profile-level-id=64001E.
+void declareH264HighProfile(QString& properties)
 {
-    // Check if base or main profile and no constraint flags -> set them(for Safari WebRTC
-    // playback).
-    // #: Convert string like: profile-level-id=420033 to profile-level-id=42C033.
     const QString profile = "profile-level-id=";
-    auto index = properties.indexOf(profile);
-    if (index != -1)
-    {
-        index = index + profile.length();
-        if (properties.size() < index + 3)
-            return;
-
-        bool status = false;
-        int idc = properties.mid(index, 2).toInt(&status, 16);
-        if (!status)
-            return;
-
-        if (idc == 66 || idc == 77) //< Base or main profile.
-            properties[index + 2] = QChar('C');
-    }
+    const auto index = properties.indexOf(profile);
+    if (index == -1 || properties.size() < index + profile.length() + 6)
+        return;
+    properties.replace(index + profile.length(), 4, "6400");
 }
 
 // libwebrtc knows the H.264 levels up to 5.2 and rejects a profile-level-id above it, which takes
@@ -224,7 +234,7 @@ QList<QString> getSdpAttributesFromContext(AVFormatContext* fmt, int payloadType
             bool isH264 = codecpar && codecpar->codec_id == AV_CODEC_ID_H264;
             if (webRtcMode && isH264 && line.startsWith("a=fmtp"))
             {
-                fixProfileConstraints(line);
+                declareH264HighProfile(line);
                 capLevelForWebRtc(line);
                 line.append("; level-asymmetry-allowed=1");
             }
@@ -416,13 +426,19 @@ bool QnUniversalRtpEncoder::open(const AVCodecParameters* codecParameters)
         m_transcoder.muxer().setFormatOption("rtpflags", "+skip_rtcp");
     }
 
+    m_payloadType = getPayloadType(m_sourceCodec, m_isVideo);
+    if (m_config.webRtcMode && m_isVideo)
+    {
+        m_payloadType = getWebRtcVideoPayloadType(m_sourceCodec);
+        m_transcoder.muxer().setFormatOption("payload_type", QString::number(m_payloadType));
+    }
+
     m_transcoder.muxer().setPacketizedMode(true);
     if (!m_transcoder.open(codecParameters))
     {
         NX_WARNING(this, "Failed to open Ffmpeg muxer");
         return false;
     }
-    m_payloadType = getPayloadType(codecParameters->codec_id, m_isVideo);
     m_sdpAttributes =
         getSdpAttributesFromCodecpar(codecParameters, m_payloadType, m_config.webRtcMode);
     m_g711DualPayload = !m_isVideo && isG711(codecParameters->codec_id);
