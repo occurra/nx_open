@@ -93,6 +93,26 @@ quint8 getPayloadType(AVCodecID codec, bool isVideo)
     return isVideo ? kVideoPayloadType : kAudioPayloadType;
 }
 
+// The payload type of a video codec in a WebRTC session. Each codec has its own: a browser
+// rejects an m-line whose payload type changes its codec, as when a camera takes the m-line of a
+// camera with another codec. 97 is the dynamic payload type of audio.
+quint8 getWebRtcVideoPayloadType(AVCodecID codec)
+{
+    switch (codec)
+    {
+        case AV_CODEC_ID_H265:
+            return 98;
+        case AV_CODEC_ID_AV1:
+            return 99;
+        case AV_CODEC_ID_VP8:
+            return 100;
+        case AV_CODEC_ID_VP9:
+            return 101;
+        default:
+            return getPayloadType(codec, /*isVideo*/ true);
+    }
+}
+
 // The two G.711 variants: 8-bit 8 kHz mono, identical RTP packetization, differing only by
 // companding law and payload type (PCMU/0, PCMA/8). A camera that switches between them can keep
 // one RTP stream if both types are offered.
@@ -406,13 +426,19 @@ bool QnUniversalRtpEncoder::open(const AVCodecParameters* codecParameters)
         m_transcoder.muxer().setFormatOption("rtpflags", "+skip_rtcp");
     }
 
+    m_payloadType = getPayloadType(m_sourceCodec, m_isVideo);
+    if (m_config.webRtcMode && m_isVideo)
+    {
+        m_payloadType = getWebRtcVideoPayloadType(m_sourceCodec);
+        m_transcoder.muxer().setFormatOption("payload_type", QString::number(m_payloadType));
+    }
+
     m_transcoder.muxer().setPacketizedMode(true);
     if (!m_transcoder.open(codecParameters))
     {
         NX_WARNING(this, "Failed to open Ffmpeg muxer");
         return false;
     }
-    m_payloadType = getPayloadType(codecParameters->codec_id, m_isVideo);
     m_sdpAttributes =
         getSdpAttributesFromCodecpar(codecParameters, m_payloadType, m_config.webRtcMode);
     m_g711DualPayload = !m_isVideo && isG711(codecParameters->codec_id);
