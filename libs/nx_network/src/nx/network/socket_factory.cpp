@@ -4,6 +4,8 @@
 
 #include <iostream>
 
+#include <openssl/ssl.h>
+
 #include <nx/network/nx_network_ini.h>
 #include <nx/network/socket_global.h>
 #include <nx/network/ssl/context.h>
@@ -39,10 +41,28 @@ const AdapterFunc kDefaultCertificateCheck = [](auto socket)
         kDefaultCertificateCheckCallback);
 };
 
+/**
+ * Context of the connections that do not verify the certificate of the peer, cameras above all.
+ * Old cameras offer only TLS 1.0 or 1.1, or a certificate signed with SHA-1, which the default
+ * security level refuses. Without certificate verification that level protects nothing.
+ */
+static Context* acceptAnyCertificateContext()
+{
+    static const auto context = []()
+    {
+        auto result = std::make_unique<Context>();
+        SSL_CTX_set_security_level(result->clientContext().get(), 0);
+        // Context::configure() applies these versions to the client connections too.
+        result->setAllowedServerVersions("tls1|tls1_1|tls1_2|tls1_3");
+        return result;
+    }();
+    return context.get();
+}
+
 const AdapterFunc kAcceptAnyCertificate = [](auto socket)
 {
     return std::make_unique<ClientStreamSocket>(
-        Context::instance(),
+        acceptAnyCertificateContext(),
         std::move(socket),
         kAcceptAnyCertificateCallback);
 };
