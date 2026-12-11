@@ -101,11 +101,21 @@ std::optional<QueryQueue::value_type> QueryQueue::pop(
         if (!resultingQueries.empty())
             return aggregateQueries(std::exchange(resultingQueries, {}));
 
+        if (m_interrupted)
+            return std::nullopt;
+
         querySelectionContext = QuerySelectionContext();
 
         if (!waitTimer.wait(lock.mutex()))
             return std::nullopt;
     }
+}
+
+void QueryQueue::interrupt()
+{
+    NX_MUTEX_LOCKER lock(&m_mainQueueMutex);
+    m_interrupted = true;
+    m_cond.wakeAll();
 }
 
 void QueryQueue::setItemStayTimeout(std::optional<std::chrono::milliseconds> timeout)

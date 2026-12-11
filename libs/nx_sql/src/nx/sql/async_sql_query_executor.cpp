@@ -97,10 +97,14 @@ void AsyncSqlQueryExecutor::pleaseStopSync()
 
     for (auto& dbConnection: dbThreadPool)
         dbConnection->pleaseStop();
+    // Wakes the stopped connection threads out of their queue poll, so the join below does not
+    // wait out the poll timeout.
+    m_queryQueue.interrupt();
     dbThreadPool.clear();
 
     for (auto& context: cursorProcessorContexts)
         context->processingThread->pleaseStop();
+    m_cursorTaskQueue.interrupt();
     cursorProcessorContexts.clear();
 
     if (m_queryTimeoutThread.joinable())

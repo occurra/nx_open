@@ -37,6 +37,12 @@ public:
 
     std::optional<value_type> pop(std::optional<std::chrono::milliseconds> timeout = std::nullopt);
 
+    /**
+     * Makes every pending and later pop() return std::nullopt at once, for shutdown: without
+     * it, a stopped consumer waits out the rest of its pop() timeout.
+     */
+    void interrupt();
+
     void setItemStayTimeout(std::optional<std::chrono::milliseconds> timeout);
 
     void setOnItemStayTimeout(ItemStayTimeoutHandler itemStayTimeoutHandler);
@@ -88,6 +94,7 @@ private:
     };
 
     mutable nx::Mutex m_mainQueueMutex;
+    bool m_interrupted = false;
     // NOTE: It appears that using std::mutex here leads to 2-3x better throughput of tasks
     // through this class in a multithreaded environment.
     mutable std::mutex m_preliminaryQueueMutex;
