@@ -234,6 +234,8 @@ public:
     {
         nx::Uuid deviceId;
         nx::vms::api::StreamIndex stream = nx::vms::api::StreamIndex::primary;
+        /** The m-line that the peer wants an arriving camera to take from a leaving one. */
+        std::optional<int> mid;
     };
 
     /**
