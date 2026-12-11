@@ -78,6 +78,21 @@ void seedTimestampForward(
     encoder.rebaseOutputTimestamps(std::chrono::microseconds(lastUs) + kTimestampRebuildGap);
 }
 
+// The encoder that the device already has for this ssrc and codec, or null. A new encoder would
+// restart the SRTP rollover counter of the ssrc, and the peer would drop its packets.
+QnUniversalRtpEncoder* reusableEncoder(
+    const std::map<nx::Uuid, QnUniversalRtpEncoderPtr>& encoders,
+    const nx::webrtc::Track& track,
+    AVCodecID codecId)
+{
+    const auto it = encoders.find(track.deviceId);
+    if (it == encoders.end())
+        return nullptr;
+    const auto& encoder = it->second;
+    return encoder->ssrc() == track.ssrc && encoder->sourceCodec() == codecId ? encoder.get()
+                                                                              : nullptr;
+}
+
 } // namespace
 
 namespace nx::webrtc {
@@ -105,7 +120,18 @@ bool Transcoder::createRtpEncoders(
     {
         if (auto track = m_session->tracks()->videoTrack(deviceId))
         {
-            if (auto encoder =
+            if (auto reused = reusableEncoder(m_videoEncoders, *track, videoParameters->codec_id))
+            {
+                success = true;
+                seedTimestampForward(
+                    m_videoEncoders,
+                    deviceId,
+                    *reused,
+                    /*rtpClockHz*/ 90000);
+                track->offerState = TrackState::active;
+            }
+            else if (
+                auto encoder =
                     createRtpEncoder(videoParameters, track->ssrc, track->cname, track->mid))
             {
                 success = true;
@@ -135,7 +161,18 @@ bool Transcoder::createRtpEncoders(
     {
         if (auto track = m_session->tracks()->audioTrack(deviceId))
         {
-            if (auto encoder =
+            if (auto reused = reusableEncoder(m_audioEncoders, *track, audioParameters->codec_id))
+            {
+                success = true;
+                seedTimestampForward(
+                    m_audioEncoders,
+                    deviceId,
+                    *reused,
+                    /*rtpClockHz*/ audioParameters->sample_rate);
+                track->offerState = TrackState::active;
+            }
+            else if (
+                auto encoder =
                     createRtpEncoder(audioParameters, track->ssrc, track->cname, track->mid))
             {
                 success = true;
