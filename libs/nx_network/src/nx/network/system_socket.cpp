@@ -730,6 +730,24 @@ int CommunicatingSocket<SocketInterfaceToImplement>::recv(
             return -1;
     }
 
+    if (!isNonBlockingMode && !needNonBlockingMode)
+    {
+        unsigned int recvTimeout = 0;
+        if (!this->getRecvTimeout(&recvTimeout))
+            return -1;
+
+        // A ::recv() that ends by SO_RCVTIMEO can lose the data that arrives at that moment.
+        if (recvTimeout > 0)
+        {
+            WSAPOLLFD pollFd{.fd = this->m_fd, .events = POLLRDNORM};
+            const int pollResult = ::WSAPoll(&pollFd, 1, (int) recvTimeout);
+            if (pollResult == 0)
+                SystemError::setLastErrorCode(SystemError::timedOut);
+            if (pollResult <= 0)
+                return -1;
+        }
+    }
+
     const int bytesRead = ::recv(this->m_fd, (raw_type*) buffer, bufferLen, flags & ~MSG_DONTWAIT);
 
     if (needNonBlockingMode)

@@ -1,5 +1,6 @@
 // Copyright 2018-present Network Optix, Inc. Licensed under MPL 2.0: www.mozilla.org/MPL/2.0/
 
+#include <future>
 #include <memory>
 #include <thread>
 
@@ -160,17 +161,32 @@ TEST_F(TcpSocket, socket_timer_is_single_shot)
     constexpr auto kTimeout = std::chrono::milliseconds(10);
 
     std::atomic<int> triggerCount(0);
+    std::promise<void> done;
 
     TCPSocket tcpSocket(AF_INET);
+    // Its timer runs in the same thread, so a second trigger comes before it, even if the thread
+    // is late.
+    TCPSocket laterSocket(AF_INET);
+    laterSocket.bindToAioThread(tcpSocket.getAioThread());
+
     tcpSocket.registerTimer(
         kTimeout,
-        [&triggerCount]()
+        [&]()
         {
-            ++triggerCount;
+            if (++triggerCount == 1)
+            {
+                laterSocket.registerTimer(
+                    kTimeout * 10,
+                    [&done]()
+                    {
+                        done.set_value();
+                    });
+            }
         });
 
-    std::this_thread::sleep_for(std::chrono::seconds(1));
+    done.get_future().wait();
     tcpSocket.pleaseStopSync();
+    laterSocket.pleaseStopSync();
 
     ASSERT_EQ(1, triggerCount.load());
 }

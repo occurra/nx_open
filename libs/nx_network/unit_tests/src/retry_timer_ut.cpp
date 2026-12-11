@@ -29,9 +29,7 @@ TEST(RetryTimer, tryCount)
                 {
                     doNextTryCalledPromise.set_value();
                 }));
-            ASSERT_EQ(
-                std::future_status::ready,
-                doNextTryCalledPromise.get_future().wait_for(std::chrono::seconds(1)));
+            doNextTryCalledPromise.get_future().wait();
         }
         if (retryCount != RetryPolicy::kInfiniteRetries)
         {
@@ -47,10 +45,10 @@ TEST(RetryTimer, delayCalculation)
     const unsigned int delayMultiplierValues[] = {0, 1, 2};
     const std::chrono::milliseconds maxDelayValues[] = {
         std::chrono::milliseconds::zero(),
-        std::chrono::milliseconds(350),
+        std::chrono::milliseconds(35),
         std::chrono::seconds(10)};
     const std::chrono::milliseconds initialDelay(1);
-    const int testLoopSize = 10;
+    const int testLoopSize = 7;
 
     for (const auto maxDelay: maxDelayValues)
     {

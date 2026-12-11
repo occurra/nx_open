@@ -12,6 +12,7 @@
 #include <QtCore/QThread>
 
 #include <nx/network/address_resolver.h>
+#include <nx/network/aio/timer.h>
 #include <nx/network/dns_resolver.h>
 #include <nx/network/http/http_client.h>
 #include <nx/network/socket_global.h>
@@ -22,8 +23,6 @@
 #include <nx/utils/test_support/test_options.h>
 
 namespace nx::network::test {
-
-namespace { static const int kSecondsToWaitAfterTest = 2; }
 
 static void runCancelAsyncIOTest()
 {
@@ -75,16 +74,16 @@ static void runCancelAsyncIOTest()
         }
     }
 
-    // waiting for some calls to deleted objects
-    QThread::sleep(kSecondsToWaitAfterTest);
+    // A call to a deleted object that is still queued runs before this one.
+    for (auto* thread: SocketGlobals::aioService().getAllAioThreads())
+    {
+        aio::Timer timer;
+        timer.bindToAioThread(thread);
+        timer.executeInAioThreadSync([] {});
+    }
 }
 
 TEST(Socket, AsyncOperationCancellation)
-{
-    runCancelAsyncIOTest();
-}
-
-TEST(SslSocket, AsyncOperationCancellation)
 {
     runCancelAsyncIOTest();
 }

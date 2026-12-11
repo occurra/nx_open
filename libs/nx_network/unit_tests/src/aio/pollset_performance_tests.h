@@ -33,7 +33,7 @@ protected:
     {
         using namespace std::chrono;
 
-        constexpr milliseconds testDurationLimit = seconds(1);
+        constexpr milliseconds testDurationLimit(100);
 
         T pollset;
         TCPSocket tcpSocket(AF_INET);

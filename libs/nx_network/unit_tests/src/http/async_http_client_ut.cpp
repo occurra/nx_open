@@ -337,13 +337,23 @@ static void testHttpClientForFastRemove(const nx::Url& url)
 
 TEST_F(HttpClientAsync, FastRemove)
 {
-    testHttpClientForFastRemove("http://127.0.0.1/");
-    testHttpClientForFastRemove("http://localhost/");
-    testHttpClientForFastRemove("http://doestNotExist.host/");
-
-    testHttpClientForFastRemove("https://127.0.0.1/");
-    testHttpClientForFastRemove("https://localhost/");
-    testHttpClientForFastRemove("https://doestNotExist.host/");
+    std::vector<std::thread> threads;
+    for (const auto& url:
+         {"http://127.0.0.1/",
+          "http://localhost/",
+          "http://doestNotExist.host/",
+          "https://127.0.0.1/",
+          "https://localhost/",
+          "https://doestNotExist.host/"})
+    {
+        threads.emplace_back(
+            [url]
+            {
+                testHttpClientForFastRemove(nx::Url(url));
+            });
+    }
+    for (auto& thread: threads)
+        thread.join();
 }
 
 TEST_F(HttpClientAsync, FastRemoveBadHost)
@@ -367,6 +377,7 @@ TEST_F(HttpClientAsync, FastRemoveBadHost)
 TEST_F(HttpClientAsync, motionJpegRetrieval)
 {
     static const int CONCURRENT_CLIENT_COUNT = 100;
+    static constexpr int kFramesPerClient = 10;
 
     const nx::Buffer frame1 = "1xxxxxxxxxxxxxxx\rxxxxxxxx\nxxxxxxxxxx"
                               "xxxxxxxxxxxxxxxxx\r\nxxxxxxxxxxxxxxxx2";
@@ -403,14 +414,8 @@ TEST_F(HttpClientAsync, motionJpegRetrieval)
 
         std::unique_ptr<nx::network::http::AsyncClient> client;
         nx::network::http::MultipartContentParser multipartParser;
-    };
-
-    std::atomic<size_t> bytesProcessed(0);
-
-    auto checkReceivedContentFunc = [&](const ConstBufferRefType& data)
-    {
-        ASSERT_EQ(data, frame1);
-        bytesProcessed += data.size();
+        int frameCount = 0;
+        std::promise<void> framesReceived;
     };
 
     std::vector<ClientContext> clients(CONCURRENT_CLIENT_COUNT);
@@ -418,7 +423,13 @@ TEST_F(HttpClientAsync, motionJpegRetrieval)
     {
         clientCtx.client = std::make_unique<AsyncClient>(ssl::kAcceptAnyCertificate);
         clientCtx.multipartParser.setNextFilter(
-            nx::utils::bstream::makeCustomOutputStream(checkReceivedContentFunc));
+            nx::utils::bstream::makeCustomOutputStream(
+                [&clientCtx, &frame1](const ConstBufferRefType& data)
+                {
+                    EXPECT_EQ(data, frame1);
+                    if (++clientCtx.frameCount == kFramesPerClient)
+                        clientCtx.framesReceived.set_value();
+                }));
 
         clientCtx.client->setOnResponseReceived(
             [&clientCtx]()
@@ -437,7 +448,8 @@ TEST_F(HttpClientAsync, motionJpegRetrieval)
         clientCtx.client->doGet(url);
     }
 
-    std::this_thread::sleep_for(std::chrono::seconds(3));
+    for (ClientContext& clientCtx: clients)
+        clientCtx.framesReceived.get_future().wait();
 
     clients.clear();
     m_testHttpServer.reset();
