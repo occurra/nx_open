@@ -63,8 +63,8 @@ struct Ini: public nx::kit::IniConfig
     NX_INI_FLAG(
         true,
         webrtcFixH264ProfileConstraints,
-        "Overwrite profile level ID in the SDP to"
-        "declare base and main profiles constrained, this helps streams be acceptable to Safari.");
+        "Adapt the RTP streams and their SDP to WebRTC: a payload type for each video codec,\n"
+        "the H.264 high profile with a level up to 5.2, and in-band parameter sets.");
 };
 
 Ini& ini();
