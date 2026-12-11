@@ -158,27 +158,17 @@ QString updatePayloadType(const QString& line, int payloadType)
     return result;
 }
 
-void fixProfileConstraints(QString& properties)
+// Declares the high profile, whatever the profile of the stream is. A browser decodes by the
+// stream and not by this value, but it rejects an m-line whose payload type changes its profile,
+// as when a camera takes the m-line of a camera with another profile.
+// #: Convert string like: profile-level-id=4D001E to profile-level-id=64001E.
+void declareH264HighProfile(QString& properties)
 {
-    // Check if base or main profile and no constraint flags -> set them(for Safari WebRTC
-    // playback).
-    // #: Convert string like: profile-level-id=420033 to profile-level-id=42C033.
     const QString profile = "profile-level-id=";
-    auto index = properties.indexOf(profile);
-    if (index != -1)
-    {
-        index = index + profile.length();
-        if (properties.size() < index + 3)
-            return;
-
-        bool status = false;
-        int idc = properties.mid(index, 2).toInt(&status, 16);
-        if (!status)
-            return;
-
-        if (idc == 66 || idc == 77) //< Base or main profile.
-            properties[index + 2] = QChar('C');
-    }
+    const auto index = properties.indexOf(profile);
+    if (index == -1 || properties.size() < index + profile.length() + 6)
+        return;
+    properties.replace(index + profile.length(), 4, "6400");
 }
 
 // libwebrtc knows the H.264 levels up to 5.2 and rejects a profile-level-id above it, which takes
@@ -224,7 +214,7 @@ QList<QString> getSdpAttributesFromContext(AVFormatContext* fmt, int payloadType
             bool isH264 = codecpar && codecpar->codec_id == AV_CODEC_ID_H264;
             if (webRtcMode && isH264 && line.startsWith("a=fmtp"))
             {
-                fixProfileConstraints(line);
+                declareH264HighProfile(line);
                 capLevelForWebRtc(line);
                 line.append("; level-asymmetry-allowed=1");
             }
