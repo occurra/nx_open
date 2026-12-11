@@ -746,8 +746,18 @@ void Session::drainPendingCommands()
     int retargetSeq = 0;
     if (const auto set = std::exchange(m_pendingCameraSet, std::nullopt))
     {
+        // Read first: the set can replace every camera.
+        bool isPaused = false;
+        for (const auto& provider: allProviders())
+            isPaused |= provider->paused();
+
         retargeted = applyCameraSet(set->cameras, set->positionMs, set->rebase, &changed);
         retargetSeq = set->rebase ? set->rebase->seq : 0;
+        if (isPaused)
+        {
+            for (const auto& provider: allProviders())
+                provider->pause();
+        }
     }
 
     if (changed && m_tracker && m_tracker->isStarted())
