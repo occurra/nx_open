@@ -675,19 +675,27 @@ bool Session::removeProviderNow(nx::Uuid deviceId)
     }
     p->stop();
     m_consumer->forgetVideoTransport(deviceId);
+    // The tracks are parked: they belong to no device, so that the device has no track when it
+    // comes back, and the next camera takes their m-lines.
     bool deactivated = false;
-    if (auto track = m_tracks->videoTrack(deviceId))
+    for (auto& [_, track]: m_tracks->tracks())
     {
+        if (track->deviceId != deviceId)
+            continue;
+        const bool isVideo = track->trackType == TrackType::video;
+        const auto encoder =
+            isVideo ? m_muxer->videoEncoder(deviceId) : m_muxer->audioEncoder(deviceId);
+        if (encoder)
+        {
+            track->parkedSdpMedia =
+                encoder->getSdpMedia(isVideo, track->mid, /*port*/ 9, /*ssl*/ true).toStdString();
+        }
+        track->deviceId = nx::Uuid();
         track->offerState = TrackState::inactive;
         track->useTranscoding = false;
         deactivated = true;
     }
-    if (auto track = m_tracks->audioTrack(deviceId))
-    {
-        track->offerState = TrackState::inactive;
-        track->useTranscoding = false;
-        deactivated = true;
-    }
+    m_muxer->removeDevice(deviceId);
     return deactivated;
 }
 
@@ -1549,6 +1557,8 @@ std::string Session::constructSdp()
         tracks,
         [this](const Track& track)
         {
+            if (!track.parkedSdpMedia.empty())
+                return false;
             return track.trackType == TrackType::video ? !m_muxer->videoEncoder(track.deviceId)
                                                        : !m_muxer->audioEncoder(track.deviceId);
         });

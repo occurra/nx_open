@@ -191,8 +191,9 @@ std::string Tracks::getSdpForTrack(const Track* track, uint16_t /*port*/) const
      * If the offerer wishes to only send media on a stream to its peer, it
      * MUST mark the stream as sendonly with the "a=sendonly" attribute.
      * */
-    // Probably unused fields.
-    sdp += "a=msid:" + track->streamId + " " + track->trackId + ENDL;
+    // The peer finds the camera of an m-line by the stream id. A parked track has no camera.
+    if (track->parkedSdpMedia.empty())
+        sdp += "a=msid:" + track->streamId + " " + track->trackId + ENDL;
     if (track->offerState == TrackState::active)
     {
         sdp += toSdpAttribute(track->purpose) + ENDL;
@@ -233,6 +234,9 @@ std::string Tracks::getSdpForTrack(const Track* track, uint16_t /*port*/) const
 
 std::string TracksForSend::getSdpForTrack(const Track* track, uint16_t port) const
 {
+    if (!track->parkedSdpMedia.empty())
+        return track->parkedSdpMedia + base_type::getSdpForTrack(track, port);
+
     bool isVideo = track->trackType == TrackType::video;
     const auto muxer = m_session->muxer();
     auto encoder =

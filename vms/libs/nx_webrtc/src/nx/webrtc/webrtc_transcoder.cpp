@@ -312,6 +312,14 @@ void Transcoder::retargetDevice(nx::Uuid from, nx::Uuid to)
     moveEntry(m_rtpBaseLinearizer);
 }
 
+void Transcoder::removeDevice(nx::Uuid deviceId)
+{
+    m_videoEncoders.erase(deviceId);
+    m_audioEncoders.erase(deviceId);
+    m_pendingRtpRebase.erase(deviceId);
+    m_rtpBaseLinearizer.erase(deviceId);
+}
+
 QnUniversalRtpEncoder* Transcoder::encoderBySsrc(uint32_t ssrc) const
 {
     if (auto track = m_session->tracks()->track(ssrc))

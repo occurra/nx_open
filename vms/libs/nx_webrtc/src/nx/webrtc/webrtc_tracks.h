@@ -30,6 +30,12 @@ struct NX_WEBRTC_API Track
     TrackState offerState{};
     TrackState answerState{};
     bool useTranscoding = false;
+
+    /**
+     * The media description of a parked track: its m-line stays in each offer, inactive, after
+     * its camera left the session. A parked track has no device and no encoder.
+     */
+    std::string parkedSdpMedia;
 };
 
 const std::string& toSdpAttribute(Purpose purpose);
