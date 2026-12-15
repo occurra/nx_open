@@ -162,6 +162,8 @@ public:
     std::vector<uint8_t> encryptionData; //< Its non-empty in case of packet is encrypted.
     /** The DTS of the packet as the container stores it, for a packet read from a file. */
     qint64 containerDts = AV_NOPTS_VALUE;
+    /** The index of the stream of the packet in the container, for a packet read from a file. */
+    int containerStreamIndex = -1;
 
 protected:
     void assign(const QnAbstractMediaData* other);
