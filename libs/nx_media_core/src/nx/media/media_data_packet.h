@@ -160,6 +160,8 @@ public:
     CodecParametersConstPtr context;
     int opaque = 0;
     std::vector<uint8_t> encryptionData; //< Its non-empty in case of packet is encrypted.
+    /** The DTS of the packet as the container stores it, for a packet read from a file. */
+    qint64 containerDts = AV_NOPTS_VALUE;
 
 protected:
     void assign(const QnAbstractMediaData* other);

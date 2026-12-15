@@ -35,6 +35,7 @@ void QnAbstractMediaData::assign(const QnAbstractMediaData* other)
     context = other->context;
     opaque = other->opaque;
     encryptionData = other->encryptionData;
+    containerDts = other->containerDts;
 }
 
 AVMediaType toAvMediaType(QnAbstractMediaData::DataType dataType)

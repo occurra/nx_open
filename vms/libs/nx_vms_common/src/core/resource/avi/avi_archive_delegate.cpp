@@ -326,6 +326,7 @@ QnAbstractMediaDataPtr QnAviArchiveDelegate::getNextData()
                 }
                 data = QnAbstractMediaDataPtr(videoData);
                 packetTimestamp(videoData, *packet);
+                videoData->containerDts = packet->dts;
                 videoData->m_data.write((const char*) packet->data, packet->size);
                 break;
             }
@@ -352,6 +353,7 @@ QnAbstractMediaDataPtr QnAviArchiveDelegate::getNextData()
                 data = QnAbstractMediaDataPtr(audioData);
                 audioData->channelNumber = indexToChannelIt->second;
                 audioData->timestamp = timestamp;
+                audioData->containerDts = packet->dts;
                 audioData->m_data.write((const char*) packet->data, packet->size);
                 break;
             }
