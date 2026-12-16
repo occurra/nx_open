@@ -127,39 +127,34 @@ int QnTCPConnectionProcessor::isFullMessage(
         return 0;
     if (pos > 0 && message[pos - 1] == '\r')
         delimiter = "\r\n";
-    int contentLen = 0;
-
-    // retrieving content-length from message
-    QByteArray lRequest = message.toLower();
-    int contentLenPos = lRequest.indexOf("content-length");
-    if (contentLenPos >= 0)
-    {
-        int posStart = -1;
-        int posEnd = -1;
-        for (int i = contentLenPos + 1; i < lRequest.length(); ++i)
-        {
-            if (lRequest[i] >= '0' && lRequest[i] <= '9')
-            {
-                if (posStart == -1)
-                    posStart = i;
-                posEnd = i;
-            }
-            else if (lRequest[i] == '\n' || lRequest[i] == '\r')
-                break;
-        }
-
-        bool isOk = false;
-        if (posStart >= 0)
-            contentLen = lRequest.mid(posStart, posEnd - posStart + 1).toInt(&isOk);
-
-        if (!isOk || contentLen < 0)
-            return -1;
-    }
-
     QByteArray dblDelim = delimiter + delimiter;
     const int dblDelimPos = message.indexOf(dblDelim);
     if (dblDelimPos == -1)
         return 0;
+
+    // Only a header name gives the length: a header value can hold the same text, and the
+    // bytes after a wrong length are read as the next request.
+    int contentLen = 0;
+    static const QByteArray kName = "content-length";
+    for (int lineStart = message.indexOf('\n') + 1; lineStart > 0 && lineStart < dblDelimPos;
+         lineStart = message.indexOf('\n', lineStart) + 1)
+    {
+        if (qstrnicmp(message.constData() + lineStart, kName.constData(), kName.size()) != 0)
+            continue;
+
+        int colonPos = lineStart + kName.size();
+        while (message[colonPos] == ' ' || message[colonPos] == '\t')
+            ++colonPos;
+        if (message[colonPos] != ':')
+            continue; //< A longer name, such as Content-Length-Range.
+
+        const int lineEnd = message.indexOf('\n', colonPos);
+        bool isOk = false;
+        contentLen = message.mid(colonPos + 1, lineEnd - colonPos - 1).trimmed().toInt(&isOk);
+        if (!isOk || contentLen < 0)
+            return -1;
+        break;
+    }
 
     const int expectedSize = dblDelimPos + dblDelim.size() + contentLen;
     if (expectedSize < dblDelimPos + dblDelim.size())
