@@ -12,6 +12,7 @@
 
 #include <nx/network/socket.h>
 #include <nx/utils/atomic_unique_ptr.h>
+#include <nx/utils/elapsed_timer.h>
 #include <nx/utils/move_only_func.h>
 #include <nx/utils/thread/mutex.h>
 #include <nx/utils/timer_manager.h>
@@ -115,6 +116,18 @@ public:
     using HostAddressFilterFactory = std::function<HostAddressFilter()>;
     void setHostAddressExtraFilterFactory(HostAddressFilterFactory factory);
 
+    /**
+     * Whether a session may stay open. The access of a peer is checked when its session opens,
+     * and the session can stay open for days; the pool drops a session that the check refuses.
+     */
+    using AccessCheck = std::function<bool(const Session&)>;
+
+    /**
+     * Sets the check that the timer applies to each session, at most once in the interval. Unset,
+     * every session stays.
+     */
+    void setAccessCheck(AccessCheck check, std::chrono::milliseconds interval);
+
     // API for IceTcp.
     void gotIceTcp(std::unique_ptr<IceTcp>&& iceTcp);
 
@@ -169,6 +182,9 @@ private:
     /** Implementation of TimerEventHandler::onTimer. */
     void onTimer(const quint64& timerId);
 
+    /** Drops each session that the access check refuses. */
+    void dropRefusedSessions();
+
 private:
     mutable nx::Mutex m_mutex;
     std::unordered_map<std::string, SessionPtr> m_sessionById;
@@ -180,6 +196,9 @@ private:
     QnFfmpegVideoTranscoder::TranscodePolicy m_transcodePolicy;
     std::vector<nx::network::SocketAddress> m_defaultStunServers;
     HostAddressFilterFactory m_hostAddressExtraFilterFactory; //< Nullable.
+    AccessCheck m_accessCheck; //< Nullable.
+    std::chrono::milliseconds m_accessCheckInterval{0};
+    nx::utils::ElapsedTimer m_sinceAccessCheck;
 
     /** Set once by startSharedUdpPort() while onTimer() may already read it. */
     nx::utils::AtomicUniquePtr<UdpMux> m_udpMux;
