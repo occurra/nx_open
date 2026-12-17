@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <nx/media/audio_data_packet.h>
 #include <nx/rtp/parsers/mpeg12_audio_header_parser.h>
 #include <nx/rtp/parsers/rtp_stream_parser.h>
 
@@ -9,12 +10,6 @@ namespace nx::rtp {
 
 class NX_RTP_API Mpeg12AudioParser: public AudioStreamParser
 {
-    struct DataChunk
-    {
-        const uint8_t* start = nullptr;
-        int length = 0;
-    };
-
 public:
     Mpeg12AudioParser();
     virtual void setSdpInfo(const Sdp::Media& sdp) override;
@@ -34,10 +29,10 @@ private:
 private:
     CodecParametersConstPtr m_mediaContext;
     quint32 m_rtpTimestamp = 0;
-    int m_audioFrameSize = 0;
     bool m_skipFragmentsUntilNextAudioFrame = true;
 
-    std::vector<DataChunk> m_audioDataChunks;
+    /** Gets a copy of each payload: the caller clears the RTP buffer before the frame ends. */
+    QnWritableCompressedAudioDataPtr m_audioFrame;
 };
 
 } // namespace nx::rtp

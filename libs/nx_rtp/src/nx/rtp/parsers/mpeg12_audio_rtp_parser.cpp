@@ -4,6 +4,7 @@
 
 #include <nx/media/audio_data_packet.h>
 #include <nx/media/codec_parameters.h>
+#include <nx/media/video_data_packet.h>
 #include <nx/rtp/rtp.h>
 #include <nx/utils/log/assert.h>
 
@@ -82,9 +83,9 @@ Result Mpeg12AudioParser::processData(
     if (m_rtpTimestamp == 0)
         m_rtpTimestamp = timestamp;
 
-    if (!m_audioDataChunks.empty() && (timestamp != m_rtpTimestamp))
+    if (m_audioFrame && (timestamp != m_rtpTimestamp))
     {
-        createAudioFrame();
+        m_audioData.push_back(std::move(m_audioFrame));
         gotData = true;
         m_rtpTimestamp = timestamp;
     }
@@ -124,7 +125,16 @@ Result Mpeg12AudioParser::processData(
     }
 
     if (fragmentOffset == 0 || !m_skipFragmentsUntilNextAudioFrame)
-        m_audioDataChunks.push_back({currentPtr, payloadSize});
+    {
+        if (!m_audioFrame)
+            createAudioFrame();
+        if ((int) m_audioFrame->m_data.size() + payloadSize > MAX_ALLOWED_FRAME_SIZE)
+        {
+            clear();
+            return {false, "MPEG audio frame is too large"};
+        }
+        m_audioFrame->m_data.write((const char*) currentPtr, payloadSize);
+    }
 
     return {true};
 }
@@ -153,25 +163,15 @@ CodecParametersConstPtr Mpeg12AudioParser::getCodecParameters()
 
 void Mpeg12AudioParser::createAudioFrame()
 {
-    QnWritableCompressedAudioDataPtr audioFrame(
-        new QnWritableCompressedAudioData(m_audioFrameSize));
-
-    for (const DataChunk& dataChunk: m_audioDataChunks)
-        audioFrame->m_data.write((const char*) dataChunk.start, dataChunk.length);
-
-    audioFrame->compressionType = m_mediaContext->getCodecId();
-    audioFrame->context = m_mediaContext;
-    audioFrame->timestamp = m_rtpTimestamp;
-
-    clear();
-
-    m_audioData.push_back(std::move(audioFrame));
+    m_audioFrame.reset(new QnWritableCompressedAudioData());
+    m_audioFrame->compressionType = m_mediaContext->getCodecId();
+    m_audioFrame->context = m_mediaContext;
+    m_audioFrame->timestamp = m_rtpTimestamp;
 }
 
 void Mpeg12AudioParser::clear()
 {
-    m_audioFrameSize = 0;
-    m_audioDataChunks.clear();
+    m_audioFrame.reset();
 }
 
 } // namespace nx::rtp

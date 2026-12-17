@@ -83,6 +83,41 @@ TEST(Mpeg12AudioRtpParser, EmitsFrameOnTimestampSwitch)
     ASSERT_GT(frame->dataSize(), 0U);
 }
 
+TEST(Mpeg12AudioRtpParser, KeepsFrameDataAfterRtpBufferIsReused)
+{
+    nx::rtp::Mpeg12AudioParser parser;
+    auto firstPacket = makeMpegAudioPacket(/*fragmentOffset*/ 0);
+    const std::vector<uint8_t> expected(firstPacket.begin() + 4, firstPacket.end());
+    bool gotData = false;
+
+    auto result = parser.processData(
+        makeHeader(/*timestamp*/ 1000),
+        firstPacket.data(),
+        /*bufferOffset*/ 0,
+        firstPacket.size(),
+        gotData);
+    ASSERT_TRUE(result.success);
+    ASSERT_FALSE(gotData);
+
+    // The caller reuses its RTP buffer for the next packet.
+    std::memset(firstPacket.data(), 0xEE, firstPacket.size());
+
+    auto nextFramePacket = makeMpegAudioPacket(/*fragmentOffset*/ 0);
+    result = parser.processData(
+        makeHeader(/*timestamp*/ 2000),
+        nextFramePacket.data(),
+        /*bufferOffset*/ 0,
+        nextFramePacket.size(),
+        gotData);
+    ASSERT_TRUE(result.success);
+    ASSERT_TRUE(gotData);
+
+    const auto frame = parser.nextData();
+    ASSERT_TRUE(frame);
+    ASSERT_EQ(expected.size(), frame->dataSize());
+    ASSERT_EQ(0, std::memcmp(expected.data(), frame->data(), expected.size()));
+}
+
 TEST(Mpeg12AudioRtpParser, RejectsTooSmallPacket)
 {
     nx::rtp::Mpeg12AudioParser parser;
