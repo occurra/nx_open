@@ -17,6 +17,7 @@ extern "C" {
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <optional>
 #include <string_view>
 
 #include <network/tcp_connection_priv.h>
@@ -47,6 +48,8 @@ using namespace std::chrono;
 namespace {
 
 const float kKeepAliveGuardInterval = 0.8f;
+/** The channel is one byte of the interleaved frame header. */
+constexpr int kMaxInterleavedChannel = 255;
 constexpr nx::rtsp::SrtpCryptoPolicy kAes128GcmPolicy{
     .encryptionAlgorithm = nx::rtsp::SrtpEncryptionAlgorithm::aesGcm,
     .encryptionKeyLength = nx::rtsp::kSrtpAes128KeyLen,
@@ -128,6 +131,16 @@ nx::String generateTimeBasedNonce()
     microseconds nonceTime = QnSyncTime::currentTimePoint();
     const auto nonce = nx::String::number((qint64) nonceTime.count(), 16);
     return nonce;
+}
+
+/** The channel, if the text is a number that fits the one byte of the interleaved frame header. */
+std::optional<int> parseInterleavedChannel(const QString& text)
+{
+    bool isNumber = false;
+    const int channel = text.toInt(&isNumber);
+    if (!isNumber || channel < 0 || channel > kMaxInterleavedChannel)
+        return std::nullopt;
+    return channel;
 }
 
 } // namespace
@@ -1345,10 +1358,18 @@ bool QnRtspClient::parseSetupResponse(const QString& response, SDPTrackInfo* tra
         }
         else if (key == "interleaved")
         {
-            track->interleaved = {
-                part1.toInt(),
-                part2.isEmpty() ? part1.toInt() + 1 : part2.toInt()};
-            registerRTPChannel(track->interleaved.first, track->interleaved.second, trackIndex);
+            // The channels index m_rtpToTrack, so a camera must not choose any number.
+            const std::optional<int> rtp = parseInterleavedChannel(part1);
+            std::optional<int> rtcp = parseInterleavedChannel(part2);
+            if (rtp && !rtcp && *rtp < kMaxInterleavedChannel)
+                rtcp = *rtp + 1;
+            if (!rtp || !rtcp)
+            {
+                NX_DEBUG(this, "Invalid interleaved channels in the SETUP response: [%1]", value);
+                return false;
+            }
+            track->interleaved = {*rtp, *rtcp};
+            registerRTPChannel(*rtp, *rtcp, trackIndex);
         }
         else if (key == "server_port" || key == "port")
         {

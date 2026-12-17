@@ -77,6 +77,46 @@ TEST(Sdp, SetupResponse2)
     ASSERT_EQ(5565, track.ioDevice->rtcpAddressInfo().address.port);
 }
 
+TEST(Sdp, SetupResponseInterleavedChannelRange)
+{
+    using namespace nx::vms::api;
+
+    const auto parse =
+        [](QnRtspClient& rtspClient, const QString& interleaved, QnRtspClient::SDPTrackInfo* track)
+    {
+        const QString response = "RTSP/1.0 200 OK\r\nCSeq: 3\r\nSession: 1\r\n"
+                                 "Transport: RTP/AVP/TCP;unicast;interleaved="
+            + interleaved + "\r\n\r\n";
+        track->ioDevice.reset(new QnRtspIoDevice(&rtspClient, RtpTransportType::tcp));
+        return rtspClient.parseSetupResponse(response, track, 0);
+    };
+
+    for (const QString value: {"2147483647", "99999999999", "256", "255", "255-x", "a-b", "-1-0"})
+    {
+        QnRtspClient rtspClient(QnRtspClient::Config{});
+        QnRtspClient::SDPTrackInfo track;
+        EXPECT_FALSE(parse(rtspClient, value, &track)) << value.toStdString();
+        EXPECT_EQ(-1, track.interleaved.first) << value.toStdString();
+    }
+
+    const std::vector<std::pair<QString, QPair<int, int>>> accepted = {
+        {"0-1", {0, 1}},
+        {"254-255", {254, 255}},
+        {"2", {2, 3}},
+        {"0--8", {0, 1}},
+        {"0-2147483647", {0, 1}},
+        {"0-256", {0, 1}},
+        {"0-4294967296", {0, 1}},
+        {"0-x", {0, 1}}};
+    for (const auto& [value, channels]: accepted)
+    {
+        QnRtspClient rtspClient(QnRtspClient::Config{});
+        QnRtspClient::SDPTrackInfo track;
+        EXPECT_TRUE(parse(rtspClient, value, &track)) << value.toStdString();
+        EXPECT_EQ(channels, track.interleaved) << value.toStdString();
+    }
+}
+
 TEST(Rtsp, ParseTextMessage)
 {
     {
