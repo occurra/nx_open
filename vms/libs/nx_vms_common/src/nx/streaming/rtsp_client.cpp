@@ -514,9 +514,13 @@ bool QnRtspClient::parseSDP(const QByteArray& response)
 
     m_sdp.parse(QString(response.mid(sdpIndex + 4)));
 
-    // At this moment we do not support different transport for streams, so use first.
-    if (m_sdp.media.size() > 0 && m_sdp.media[0].connectionAddress.isMulticast())
+    // At this moment we do not support different transport for streams, so use first. The SDP of
+    // a camera must not override the transport that the caller chose.
+    if (m_transport == nx::vms::api::RtpTransportType::automatic && !m_sdp.media.empty()
+        && m_sdp.media[0].connectionAddress.isMulticast())
+    {
         m_transport = nx::vms::api::RtpTransportType::multicast;
+    }
 
     for (const auto& media: m_sdp.media)
     {

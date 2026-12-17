@@ -406,6 +406,30 @@ std::vector<RtspOutput> drainAvailableOutputs(QnRtspClient* client)
     return outputs;
 }
 
+TEST(Rtsp, MulticastSdpKeepsTcpTransport)
+{
+    using namespace nx::network;
+
+    const std::string sdp =
+        "v=0\r\no=- 0 0 IN IP4 192.168.1.50\r\ns=x\r\nc=IN IP4 239.1.2.3/16\r\nt=0 0\r\n"
+        "m=video 50000 RTP/AVP 96\r\na=rtpmap:96 H264/90000\r\na=control:trackID=0\r\n";
+    std::shared_ptr streamData = std::make_shared<RtspStreamData>();
+    streamData->bytes = "RTSP/1.0 200 OK\r\nCSeq: 1\r\nContent-Length: "
+        + std::to_string(sdp.size()) + "\r\n\r\n" + sdp;
+    std::unique_ptr socket = std::make_unique<AppendableBufferSocket>(streamData);
+    ASSERT_TRUE(socket->connect(
+        SocketAddress(HostAddress::localhost, rtsp::DEFAULT_RTSP_PORT),
+        std::chrono::milliseconds::zero()));
+
+    QnRtspClient rtspClient(QnRtspClient::Config{});
+    rtspClient.setDoSendOptions(false);
+    rtspClient.setTransport(nx::vms::api::RtpTransportType::tcp);
+    rtspClient.setProxySocket(std::move(socket));
+    ASSERT_TRUE(rtspClient.open(nx::Url("rtsp://127.0.0.1/test")));
+
+    EXPECT_EQ(nx::vms::api::RtpTransportType::tcp, rtspClient.getTransport());
+}
+
 TEST_P(RtspBadMessages, RecoversFromBadMessages)
 {
     constexpr std::string_view kUrl = "rtsp://127.0.0.1/test";
