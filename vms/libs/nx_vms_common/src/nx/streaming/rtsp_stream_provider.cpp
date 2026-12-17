@@ -39,7 +39,6 @@ namespace {
 
 static const int RTCP_REPORT_TIMEOUT = 30 * 1000;
 
-static const int MAX_MEDIA_SOCKET_COUNT = 5;
 static const int MEDIA_DATA_READ_TIMEOUT_MS = 100;
 
 // prefix has the following format $<ChannelId(1byte)><PayloadLength(2bytes)>
@@ -535,8 +534,9 @@ QnAbstractMediaDataPtr RtspStreamProvider::getNextDataUDP()
 {
     int errorRetryCount = 0;
 
-    pollfd mediaSockPollArray[MAX_MEDIA_SOCKET_COUNT];
-    memset(mediaSockPollArray, 0, sizeof(mediaSockPollArray));
+    // Out of the loop, so that clear() keeps the capacity and a pass does not allocate.
+    std::vector<pollfd> pollFds;
+    std::vector<int> fdToRtpIndex;
 
     while (m_RtpSession.isOpened() && !m_pleaseStop && !isDataTimerExpired())
     {
@@ -549,8 +549,7 @@ QnAbstractMediaDataPtr RtspStreamProvider::getNextDataUDP()
                 m_gotData = false;
         }
 
-        int nfds = 0;
-        std::vector<int> fdToRtpIndex(m_tracks.size());
+        pollFds.clear();
         fdToRtpIndex.clear();
 
         for (size_t i = 0; i < m_tracks.size(); ++i)
@@ -563,22 +562,21 @@ QnAbstractMediaDataPtr RtspStreamProvider::getNextDataUDP()
                     NX_ERROR(this, "%1: Invalid UDP socket handle", m_logName);
                     return QnAbstractMediaDataPtr();
                 }
-                mediaSockPollArray[nfds].fd = track.ioDevice->getMediaSocket()->handle();
-                mediaSockPollArray[nfds++].events = POLLIN;
+                pollFds.push_back(
+                    {.fd = track.ioDevice->getMediaSocket()->handle(), .events = POLLIN});
                 fdToRtpIndex.push_back(i);
             }
         }
-        mediaSockPollArray[nfds].fd = m_tcpSocket->handle();
-        mediaSockPollArray[nfds++].events = POLLIN;
+        pollFds.push_back({.fd = m_tcpSocket->handle(), .events = POLLIN});
 
-        const int rez = poll(mediaSockPollArray, nfds, MEDIA_DATA_READ_TIMEOUT_MS);
+        const int rez = poll(pollFds.data(), pollFds.size(), MEDIA_DATA_READ_TIMEOUT_MS);
         if (rez < 1)
             continue;
-        for (int i = 0; i < nfds; ++i)
+        for (size_t i = 0; i < pollFds.size(); ++i)
         {
-            if (!(mediaSockPollArray[i].revents & POLLIN))
+            if (!(pollFds[i].revents & POLLIN))
                 continue;
-            if (mediaSockPollArray[i].fd == m_tcpSocket->handle())
+            if (pollFds[i].fd == m_tcpSocket->handle())
             {
                 m_RtpSession.readAndProcessTextData();
                 continue;
