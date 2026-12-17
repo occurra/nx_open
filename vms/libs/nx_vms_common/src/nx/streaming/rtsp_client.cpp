@@ -17,6 +17,7 @@ extern "C" {
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <optional>
 #include <string_view>
 
 #include <network/tcp_connection_priv.h>
@@ -130,6 +131,16 @@ nx::String generateTimeBasedNonce()
     microseconds nonceTime = QnSyncTime::currentTimePoint();
     const auto nonce = nx::String::number((qint64) nonceTime.count(), 16);
     return nonce;
+}
+
+/** The channel, if the text is a number that fits the one byte of the interleaved frame header. */
+std::optional<int> parseInterleavedChannel(const QString& text)
+{
+    bool isNumber = false;
+    const int channel = text.toInt(&isNumber);
+    if (!isNumber || channel < 0 || channel > kMaxInterleavedChannel)
+        return std::nullopt;
+    return channel;
 }
 
 } // namespace
@@ -1348,17 +1359,17 @@ bool QnRtspClient::parseSetupResponse(const QString& response, SDPTrackInfo* tra
         else if (key == "interleaved")
         {
             // The channels index m_rtpToTrack, so a camera must not choose any number.
-            const int rtp = part1.toInt();
-            const bool isRtpValid = rtp >= 0 && rtp <= kMaxInterleavedChannel;
-            const int rtcp = (part2.isEmpty() && isRtpValid) ? rtp + 1 : part2.toInt();
-            const bool isRtcpValid = rtcp >= 0 && rtcp <= kMaxInterleavedChannel;
-            if (!isRtpValid || !isRtcpValid)
+            const std::optional<int> rtp = parseInterleavedChannel(part1);
+            std::optional<int> rtcp = parseInterleavedChannel(part2);
+            if (rtp && !rtcp && *rtp < kMaxInterleavedChannel)
+                rtcp = *rtp + 1;
+            if (!rtp || !rtcp)
             {
                 NX_DEBUG(this, "Invalid interleaved channels in the SETUP response: [%1]", value);
                 return false;
             }
-            track->interleaved = {rtp, rtcp};
-            registerRTPChannel(rtp, rtcp, trackIndex);
+            track->interleaved = {*rtp, *rtcp};
+            registerRTPChannel(*rtp, *rtcp, trackIndex);
         }
         else if (key == "server_port" || key == "port")
         {
