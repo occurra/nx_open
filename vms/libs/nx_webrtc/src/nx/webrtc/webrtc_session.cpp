@@ -1474,6 +1474,18 @@ void Session::setTalkHandlers(TalkHandlers handlers)
         s->setTalkHandlers(std::move(handlers));
 }
 
+void Session::setUserData(std::any userData)
+{
+    NX_MUTEX_LOCKER lk(&m_mutex);
+    m_userData = std::move(userData);
+}
+
+std::any Session::userData() const
+{
+    NX_MUTEX_LOCKER lk(&m_mutex);
+    return m_userData;
+}
+
 void Session::setAddress(const nx::network::SocketAddress& address)
 {
     m_localAddress = address;

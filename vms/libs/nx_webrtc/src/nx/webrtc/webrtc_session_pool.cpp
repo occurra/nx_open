@@ -311,6 +311,43 @@ void SessionPool::onTimer(const quint64& /*timerId*/)
 
     if (m_udpMux)
         m_udpMux->removeStoppedIces();
+
+    dropRefusedSessions();
+}
+
+void SessionPool::setAccessCheck(AccessCheck check, std::chrono::milliseconds interval)
+{
+    NX_MUTEX_LOCKER lk(&m_mutex);
+    m_accessCheck = std::move(check);
+    m_accessCheckInterval = interval;
+    m_sinceAccessCheck.invalidate();
+}
+
+void SessionPool::dropRefusedSessions()
+{
+    AccessCheck check;
+    std::vector<SessionPtr> sessions;
+    {
+        NX_MUTEX_LOCKER lk(&m_mutex);
+        if (!m_accessCheck || !m_sinceAccessCheck.hasExpired(m_accessCheckInterval))
+            return;
+        m_sinceAccessCheck.restart();
+        check = m_accessCheck;
+        for (const auto& [id, session]: m_sessionById)
+        {
+            if (session)
+                sessions.push_back(session);
+        }
+    }
+
+    // The check runs outside the lock: it asks the owner of the pool, which can take its own.
+    for (const auto& session: sessions)
+    {
+        if (check(*session))
+            continue;
+        NX_DEBUG(this, "Dropping session %1: its access check refused it", session);
+        drop(session->id());
+    }
 }
 
 void SessionPool::drop(const std::string& id)

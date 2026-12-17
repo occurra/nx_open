@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <any>
 #include <deque>
 #include <functional>
 #include <optional>
@@ -81,6 +82,10 @@ public:
     void forgetUnsupportedVideoCodec(const nx::Uuid& deviceId);
     Purpose purpose() const { return m_purpose; }
     std::string id() const { return m_localUfrag; }
+
+    /** Data of the creator of the session, which the access check of the pool reads. */
+    void setUserData(std::any userData);
+    std::any userData() const;
 
     /** Fixed at construction, so read without the lock. */
     std::string localPwd() const { return m_localPwd; }
@@ -440,6 +445,7 @@ private:
 private:
     mutable nx::Mutex m_mutex;
 
+    std::any m_userData;
     Purpose m_purpose = Purpose::send;
     std::unique_ptr<Tracks> m_tracks;
     std::unique_ptr<AbstractIceDelegate> m_transceiver;
