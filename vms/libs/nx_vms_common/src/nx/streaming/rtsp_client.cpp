@@ -47,6 +47,8 @@ using namespace std::chrono;
 namespace {
 
 const float kKeepAliveGuardInterval = 0.8f;
+/** The channel is one byte of the interleaved frame header. */
+constexpr int kMaxInterleavedChannel = 255;
 constexpr nx::rtsp::SrtpCryptoPolicy kAes128GcmPolicy{
     .encryptionAlgorithm = nx::rtsp::SrtpEncryptionAlgorithm::aesGcm,
     .encryptionKeyLength = nx::rtsp::kSrtpAes128KeyLen,
@@ -1345,10 +1347,18 @@ bool QnRtspClient::parseSetupResponse(const QString& response, SDPTrackInfo* tra
         }
         else if (key == "interleaved")
         {
-            track->interleaved = {
-                part1.toInt(),
-                part2.isEmpty() ? part1.toInt() + 1 : part2.toInt()};
-            registerRTPChannel(track->interleaved.first, track->interleaved.second, trackIndex);
+            // The channels index m_rtpToTrack, so a camera must not choose any number.
+            const int rtp = part1.toInt();
+            const bool isRtpValid = rtp >= 0 && rtp <= kMaxInterleavedChannel;
+            const int rtcp = (part2.isEmpty() && isRtpValid) ? rtp + 1 : part2.toInt();
+            const bool isRtcpValid = rtcp >= 0 && rtcp <= kMaxInterleavedChannel;
+            if (!isRtpValid || !isRtcpValid)
+            {
+                NX_DEBUG(this, "Invalid interleaved channels in the SETUP response: [%1]", value);
+                return false;
+            }
+            track->interleaved = {rtp, rtcp};
+            registerRTPChannel(rtp, rtcp, trackIndex);
         }
         else if (key == "server_port" || key == "port")
         {
