@@ -4,15 +4,18 @@
 #include <atomic>
 #include <chrono>
 #include <memory>
+#include <string>
 #include <thread>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include <nx/network/socket_common.h>
 #include <nx/network/socket_global.h>
 #include <nx/network/ssl/certificate.h>
 #include <nx/network/ssl/context.h>
 #include <nx/utils/timer_manager.h>
+#include <nx/utils/uuid.h>
 #include <nx/vms/common/system_context.h>
 #include <nx/webrtc/webrtc_session.h>
 #include <nx/webrtc/webrtc_session_pool.h>
@@ -78,6 +81,10 @@ protected:
 // The timer drops a session that the access check refuses, and keeps the others.
 TEST_F(WebRtcSessionPool, DropsASessionThatTheAccessCheckRefuses)
 {
+    const auto kept = createSession(/*keepsAccess*/ true);
+    const auto refused = createSession(/*keepsAccess*/ false);
+
+    // Set after the user data: std::any_cast of an empty std::any throws in the timer thread.
     std::atomic<int> checkCount = 0;
     m_pool->setAccessCheck(
         [&checkCount](const Session& session)
@@ -86,8 +93,6 @@ TEST_F(WebRtcSessionPool, DropsASessionThatTheAccessCheckRefuses)
             return std::any_cast<bool>(session.userData());
         },
         /*interval*/ 0ms);
-    const auto kept = createSession(/*keepsAccess*/ true);
-    const auto refused = createSession(/*keepsAccess*/ false);
 
     // One tick of the timer is a quarter of the session timeout, far below the timeout itself.
     const auto deadline = steady_clock::now() + 30s;

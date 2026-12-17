@@ -3,6 +3,7 @@
 #pragma once
 
 #include <chrono>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <unordered_map>
@@ -196,7 +197,8 @@ private:
     QnFfmpegVideoTranscoder::TranscodePolicy m_transcodePolicy;
     std::vector<nx::network::SocketAddress> m_defaultStunServers;
     HostAddressFilterFactory m_hostAddressExtraFilterFactory; //< Nullable.
-    AccessCheck m_accessCheck; //< Nullable.
+    /** Nullable. */
+    AccessCheck m_accessCheck;
     std::chrono::milliseconds m_accessCheckInterval{0};
     nx::utils::ElapsedTimer m_sinceAccessCheck;
 
