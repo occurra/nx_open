@@ -204,6 +204,27 @@ TEST(Url, hidePassword)
         "/api/storageStatus?path=smb://TestUser@192.168.1.40/sh1");
 }
 
+TEST(Url, hidePasswordMasksTheLoginValuesOfTheQuery)
+{
+    nx::kit::IniConfig::Tweaks iniTweaks;
+    iniTweaks.set(&nx::utils::ini().showPasswordsInLogs, false);
+
+    EXPECT_EQ(
+        url::hidePassword("rtsp://10.0.0.5:554/stream0?username=admin&password=S3cret&channel=1"),
+        "rtsp://10.0.0.5:554/stream0?username=******&password=******&channel=1");
+
+    const QString hidden = url::hidePassword(
+        "rtsp://cam/s?USR=u1;loginuse=u2&loginpas=p3;Access_Token=t4&api_key=k5;pwd=p6"
+        "&channel=1");
+    for (const auto& secret: {"u1", "u2", "p3", "t4", "k5", "p6"})
+        EXPECT_FALSE(hidden.contains(secret)) << hidden.toStdString();
+    EXPECT_TRUE(hidden.contains("channel=1")) << hidden.toStdString();
+
+    EXPECT_EQ(
+        url::hidePassword("rtsp://cam/s?profileToken=1&subuser=2"),
+        "rtsp://cam/s?profileToken=1&subuser=2");
+}
+
 TEST(Url, hidePassword_debug)
 {
     nx::kit::IniConfig::Tweaks iniTweaks;

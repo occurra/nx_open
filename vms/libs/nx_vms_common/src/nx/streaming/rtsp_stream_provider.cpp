@@ -882,7 +882,7 @@ CameraDiagnostics::Result RtspStreamProvider::openStream()
 
         closeStream();
         m_openStreamResult = CameraDiagnostics::RequestFailedResult(
-            m_url.toString(),
+            nx::utils::url::hidePassword(m_url),
             "Can't open RTSP stream: SETUP request has been failed");
         return m_openStreamResult;
     }
@@ -906,7 +906,7 @@ CameraDiagnostics::Result RtspStreamProvider::openStream()
 
         closeStream();
         m_openStreamResult = CameraDiagnostics::RequestFailedResult(
-            m_url.toString(),
+            nx::utils::url::hidePassword(m_url),
             "Can't open RTSP stream: PLAY request has been failed");
         return m_openStreamResult;
     }

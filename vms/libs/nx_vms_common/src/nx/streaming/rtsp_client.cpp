@@ -693,10 +693,13 @@ CameraDiagnostics::Result QnRtspClient::open(const nx::Url& url, qint64 startTim
     else
         return CameraDiagnostics::UnsupportedProtocolResult(m_url, m_url.scheme());
 
-    if (!NX_ASSERT(!m_credentials.authToken.isBearerToken() || isSslRequired, "Url: %1", m_url))
+    if (!NX_ASSERT(
+            !m_credentials.authToken.isBearerToken() || isSslRequired,
+            "Url: %1",
+            nx::utils::url::hidePassword(m_url)))
     {
         return CameraDiagnostics::RequestFailedResult(
-            m_url.toString(),
+            nx::utils::url::hidePassword(m_url),
             "Bearer token authorization can't be used with insecure url scheme.");
     }
 
