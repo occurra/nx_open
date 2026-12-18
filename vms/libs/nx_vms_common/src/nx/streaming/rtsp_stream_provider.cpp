@@ -26,6 +26,7 @@
 #include <nx/streaming/rtp/parsers/nx_rtp_parser.h>
 #include <nx/utils/log/log.h>
 #include <nx/utils/scope_guard.h>
+#include <nx/utils/url.h>
 #include <nx/vms/api/types/rtp_types.h>
 #include <nx/vms/common/system_context.h>
 #include <nx/vms/common/system_settings.h>
@@ -214,7 +215,7 @@ QnAbstractMediaDataPtr RtspStreamProvider::getNextData()
             m_logName);
     }
 
-    NX_DEBUG(this, "No video frame for URL %1", m_url);
+    NX_DEBUG(this, "No video frame for URL %1", nx::utils::url::hidePassword(m_url));
     return result;
 }
 
@@ -511,7 +512,7 @@ QnAbstractMediaDataPtr RtspStreamProvider::getNextDataTCP()
                     this,
                     "Cleanup data for RTP track %1, URL %2. Buffer overflow",
                     rtpChannelNum,
-                    m_url);
+                    nx::utils::url::hidePassword(m_url));
                 continue;
             }
 
@@ -818,7 +819,7 @@ void RtspStreamProvider::setUrl(const nx::Url& url)
 
 CameraDiagnostics::Result RtspStreamProvider::openStream()
 {
-    m_logName = m_url.toString();
+    m_logName = nx::utils::url::hidePassword(m_url);
     m_pleaseStop = false;
     if (isStreamOpened())
         return CameraDiagnostics::NoErrorResult();
@@ -874,7 +875,10 @@ CameraDiagnostics::Result RtspStreamProvider::openStream()
 
     if (!m_RtpSession.isPlayNowMode() && !m_RtpSession.sendSetup())
     {
-        NX_WARNING(this, "Can't open RTSP stream [%1], SETUP request has been failed", m_url);
+        NX_WARNING(
+            this,
+            "Can't open RTSP stream [%1], SETUP request has been failed",
+            nx::utils::url::hidePassword(m_url));
 
         closeStream();
         m_openStreamResult = CameraDiagnostics::RequestFailedResult(
@@ -895,7 +899,10 @@ CameraDiagnostics::Result RtspStreamProvider::openStream()
             playbackRange.endTimeUsec,
             m_RtpSession.getScale()))
     {
-        NX_WARNING(this, "Can't open RTSP stream [%1], PLAY request has been failed", m_url);
+        NX_WARNING(
+            this,
+            "Can't open RTSP stream [%1], PLAY request has been failed",
+            nx::utils::url::hidePassword(m_url));
 
         closeStream();
         m_openStreamResult = CameraDiagnostics::RequestFailedResult(
@@ -910,7 +917,7 @@ CameraDiagnostics::Result RtspStreamProvider::openStream()
     createTrackParsers();
 
     m_openStreamResult = CameraDiagnostics::NoErrorResult();
-    NX_DEBUG(this, "Successfully open RTSP stream %1", m_url);
+    NX_DEBUG(this, "Successfully open RTSP stream %1", nx::utils::url::hidePassword(m_url));
 
     return m_openStreamResult;
 }

@@ -540,6 +540,14 @@ nx::Url parseUrlFields(const QString& urlStr, QString scheme)
     return result;
 }
 
+/** Whether a query item of this name carries a login: some cameras take it in a stream URL. */
+static bool isLoginQueryItem(const QString& name)
+{
+    static const QStringList kNames = {
+        "user", "username", "pass", "password", "passwd", "pwd", "auth", "token"};
+    return kNames.contains(name, Qt::CaseInsensitive);
+}
+
 QString hidePassword(nx::Url url)
 {
     if (nx::log::showPasswords())
@@ -551,7 +559,10 @@ QString hidePassword(nx::Url url)
         for (const auto& p: QUrlQuery(url.query()).queryItems())
         {
             const auto percentDecoded = Url::fromPercentEncoding(p.second.toUtf8());
-            resultQuery.addQueryItem(p.first, hidePassword(percentDecoded));
+            resultQuery.addQueryItem(
+                p.first,
+                isLoginQueryItem(p.first) ? QString(Url::kMaskedPassword)
+                                          : hidePassword(percentDecoded));
         }
 
         url.setQuery(resultQuery);

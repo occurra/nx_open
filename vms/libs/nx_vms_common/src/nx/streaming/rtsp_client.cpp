@@ -35,6 +35,7 @@ extern "C" {
 #include <nx/utils/log/log.h>
 #include <nx/utils/std/algorithm.h>
 #include <nx/utils/std_string_utils.h>
+#include <nx/utils/url.h>
 #include <nx/utils/uuid.h>
 #include <rtsp/srtp_encryptor.h>
 #include <utils/common/synctime.h>
@@ -743,7 +744,10 @@ CameraDiagnostics::Result QnRtspClient::open(const nx::Url& url, qint64 startTim
 
     auto result = sendDescribe();
     if (result)
-        NX_DEBUG(this, "Successfully opened RTSP stream %1", m_url);
+        NX_DEBUG(
+            this,
+            "Successfully opened RTSP stream %1",
+            nx::utils::url::hidePassword(m_url));
 
     return result;
 }
@@ -1013,7 +1017,10 @@ CameraDiagnostics::Result QnRtspClient::sendOptions()
     QByteArray response;
     const auto result = sendRequestAndReceiveResponse(std::move(request), response);
     if (!result)
-        NX_DEBUG(this, "OPTIONS request failed for URL %1", request.requestLine.url);
+        NX_DEBUG(
+            this,
+            "OPTIONS request failed for URL %1",
+            nx::utils::url::hidePassword(request.requestLine.url));
 
     QString allowedMethods = extractRtspParam(QLatin1String(response), QLatin1String("Public:"));
     // Always keep the session alive — use GET_PARAMETER if supported,
@@ -1608,7 +1615,7 @@ bool QnRtspClient::sendKeepAlive()
         this,
         "Send keep alive message, keepAliveTimeOut: %1, url: %2",
         m_keepAliveTimeOut,
-        m_url);
+        nx::utils::url::hidePassword(m_url));
     nx::network::http::Request request;
     request.requestLine.method =
         m_useGetParameterKeepAlive ? kGetParameterCommand : kOptionsCommand;
@@ -2383,7 +2390,11 @@ CameraDiagnostics::Result QnRtspClient::sendRequestAndReceiveResponse(
     if (request.requestLine.method != kOptionsCommand)
         addAdditionAttrs(&request);
 
-    NX_VERBOSE(this, "Send: %1", request.requestLine.toString());
+    NX_VERBOSE(
+        this,
+        "Send: %1 %2",
+        request.requestLine.method.toString(),
+        nx::utils::url::hidePassword(request.requestLine.url));
     const auto defaultPort =
         nx::network::url::getDefaultPortForScheme(m_url.scheme().toStdString());
     const int port = m_url.port(defaultPort.value_or(nx::network::rtsp::DEFAULT_RTSP_PORT));
@@ -2437,7 +2448,7 @@ CameraDiagnostics::Result QnRtspClient::sendRequestAndReceiveResponse(
         NX_VERBOSE(
             this,
             "Got response. url='%1', response= %2",
-            request.requestLine.url,
+            nx::utils::url::hidePassword(request.requestLine.url),
             responseBuf);
 
         switch (response.statusLine.statusCode)
@@ -2483,7 +2494,7 @@ CameraDiagnostics::Result QnRtspClient::sendRequestAndReceiveResponse(
                 NX_DEBUG(
                     this,
                     "Authentication to %1 failed with wrong %2 header value \"%3\" in response.",
-                    m_url,
+                    nx::utils::url::hidePassword(m_url),
                     authenticateHeaderName,
                     it->second);
                 continue;
@@ -2501,7 +2512,7 @@ CameraDiagnostics::Result QnRtspClient::sendRequestAndReceiveResponse(
                         this,
                         "Skipping unsupported digest algorithm \"%1\" from %2",
                         algorithm,
-                        m_url);
+                        nx::utils::url::hidePassword(m_url));
                     continue;
                 }
             }

@@ -261,7 +261,9 @@ inline bool addressesEqual(const nx::Url& lhs, const nx::Url& rhs)
 NX_UTILS_API nx::Url parseUrlFields(const QString& urlStr, QString scheme = "");
 
 /**
- * Hides password in the url and also in the query parameters, provided they are valid urls.
+ * Hides password in the url and also in the query parameters, provided they are valid urls, and
+ * the values of the query parameters that carry a login: user, username, pass, password, passwd,
+ * pwd, auth and token, in any case.
  * Note: the function MUST be used for any string which may contain URL when printing to logs.
  * Note: Behavior may be altered by setting the showPasswordsInLogs nx_utils.ini to true; in this
  * case url.toString() is returned.
