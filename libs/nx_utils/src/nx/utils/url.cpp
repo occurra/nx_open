@@ -4,6 +4,7 @@
 
 #include <cctype>
 
+#include <QtCore/QRegularExpression>
 #include <QtCore/QStringView>
 #include <QtCore/QUrlQuery>
 
@@ -540,6 +541,19 @@ nx::Url parseUrlFields(const QString& urlStr, QString scheme)
     return result;
 }
 
+/**
+ * query with the value of each item that carries a login masked: some cameras take their login
+ * in the query of a stream URL. An item ends at `&` or `;`.
+ */
+static QString withLoginValuesMasked(QString query)
+{
+    static const QRegularExpression kLoginItem(
+        "((?:^|[&;])(?:user|username|usr|loginuse|pass|password|passwd|pwd|loginpas|auth|token"
+        "|access_token|api_key)=)[^&;]*",
+        QRegularExpression::CaseInsensitiveOption);
+    return query.replace(kLoginItem, QString("\\1") + Url::kMaskedPassword);
+}
+
 QString hidePassword(nx::Url url)
 {
     if (nx::log::showPasswords())
@@ -547,6 +561,7 @@ QString hidePassword(nx::Url url)
 
     if (url.isValid())
     {
+        url.setQuery(withLoginValuesMasked(url.query(QUrl::FullyEncoded)), QUrl::TolerantMode);
         QUrlQuery resultQuery;
         for (const auto& p: QUrlQuery(url.query()).queryItems())
         {
