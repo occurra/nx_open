@@ -10,19 +10,24 @@
 
 #include <gtest/gtest.h>
 
+#include <nx/network/socket_common.h>
 #include <nx/network/socket_global.h>
 #include <nx/network/ssl/certificate.h>
 #include <nx/network/ssl/context.h>
 #include <nx/network/stun/message.h>
 #include <nx/network/stun/message_parser.h>
 #include <nx/network/stun/message_serializer.h>
+#include <nx/network/stun/stun_attributes.h>
 #include <nx/network/system_socket.h>
 #include <nx/utils/time.h>
 #include <nx/utils/timer_manager.h>
+#include <nx/utils/uuid.h>
 #include <nx/vms/common/system_context.h>
+#include <nx/webrtc/webrtc_ice.h>
 #include <nx/webrtc/webrtc_ice_relay.h>
 #include <nx/webrtc/webrtc_session.h>
 #include <nx/webrtc/webrtc_session_pool.h>
+#include <nx/webrtc/webrtc_utils.h>
 
 namespace nx::webrtc::test {
 
@@ -34,7 +39,7 @@ namespace {
 
 constexpr char kPeerUfrag[] = "peer";
 constexpr char kPeerPwd[] = "0123456789abcdef0123456789";
-constexpr unsigned int kAnswerTimeoutMs = 3000;
+constexpr auto kAnswerTimeout = 3s;
 
 /** An address that the relay sees as the one of the browser; nothing is sent to it. */
 const nx::network::SocketAddress kPeerAddress("192.0.2.10:50000");
@@ -74,7 +79,7 @@ public:
     {
         EXPECT_TRUE(
             m_socket.bind(nx::network::SocketAddress(nx::network::HostAddress::localhost, 0)));
-        EXPECT_TRUE(m_socket.setRecvTimeout(kAnswerTimeoutMs));
+        EXPECT_TRUE(m_socket.setRecvTimeout(milliseconds(kAnswerTimeout).count()));
     }
 
     TurnServerInfo info() const
