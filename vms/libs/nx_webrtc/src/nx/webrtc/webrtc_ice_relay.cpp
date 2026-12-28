@@ -30,6 +30,9 @@ constexpr auto kTurnConnectTimeout = 10s;
 // that keeps rejecting ends the session instead of looping.
 constexpr int kMaxStaleNonceRetries = 2;
 
+// PRIORITY of our checks: the one of a peer-reflexive candidate, RFC 8445 #7.1.1.
+constexpr int kCheckPriority = (110 << 24) + (65535 << 8) + 255;
+
 std::unique_ptr<nx::network::AbstractCommunicatingSocket> makeSocket(
     nx::network::TransportProtocol transport)
 {
@@ -348,7 +351,9 @@ void IceRelay::scheduleRefresh()
 }
 
 bool IceRelay::handleTurnError(
-    const stun::Message& message, const char* stage, const std::function<void()>& resend)
+    const stun::Message& message,
+    const char* stage,
+    const std::function<void()>& resend)
 {
     const auto error = message.getAttribute<stun::attrs::ErrorCode>();
     const int code = error ? error->getCode() : 0;
@@ -382,7 +387,13 @@ bool IceRelay::handleRefresh(const stun::Message& message)
         || message.header.messageClass != stun::MessageClass::successResponse)
     {
         if (message.header.messageClass == stun::MessageClass::errorResponse)
-            return handleTurnError(message, "Refresh", [this]() { sendRefresh(); });
+            return handleTurnError(
+                message,
+                "Refresh",
+                [this]()
+                {
+                    sendRefresh();
+                });
         NX_WARNING(
             this,
             "TURN unexpected message for Refresh stage: %1/%2 for %3",
@@ -588,7 +599,13 @@ bool IceRelay::handleCreatePermission(const stun::Message& message)
         || message.header.messageClass != stun::MessageClass::successResponse)
     {
         if (message.header.messageClass == stun::MessageClass::errorResponse)
-            return handleTurnError(message, "CreatePermission", [this]() { createPermission(); });
+            return handleTurnError(
+                message,
+                "CreatePermission",
+                [this]()
+                {
+                    createPermission();
+                });
         NX_WARNING(
             this,
             "TURN unexpected message for CreatePermission stage: %1/%2 for %3",
@@ -803,6 +820,18 @@ nx::network::SocketAddress IceRelay::iceLocalAddress() const
         return m_socket->getLocalAddress();
 
     return {};
+}
+
+void IceRelay::onPeerValidated(const nx::network::SocketAddress& /*peer*/)
+{
+    if (!NX_ASSERT(m_sessionDescription))
+        return;
+
+    // Each check of the peer triggers one of ours (RFC 8445 #7.3.1.4). A peer checks its selected
+    // path for the whole session, so the round trip time stays current without a timer, and an
+    // allocation that the peer no longer uses still expires.
+    const nx::Buffer request = makeBindingRequest(*m_sessionDescription, kCheckPriority);
+    writePacket(request.data(), (int) request.size(), /*foreground*/ true);
 }
 
 } // namespace nx::webrtc

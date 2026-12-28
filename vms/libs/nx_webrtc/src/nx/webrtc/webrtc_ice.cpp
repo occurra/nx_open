@@ -2,6 +2,8 @@
 
 #include "webrtc_ice.h"
 
+#include <algorithm>
+
 #include <QtCore/QtEndian>
 
 #include <nx/network/stun/message_integrity.h>
@@ -26,6 +28,9 @@ using namespace nx;
 // small object packets occupy one each. Worth revisiting as a byte budget once
 // the observed depth distribution is known.
 constexpr int kMaxDataQueueForParallelSend = 4;
+
+/** IceUdp punches with a request every 50 ms, so this covers a round trip of 800 ms. */
+constexpr size_t kSentBindingLimit = 16;
 
 nx::Buffer buildControlledBindingRequest(
     const std::string& remoteUfrag,
@@ -137,7 +142,7 @@ Ice::PacketResult Ice::handleStun(const uint8_t* data, int size)
                 s->onDirectPathProbeSucceeded();
         }
         NX_VERBOSE(this, "STUN: binding success response");
-        onBindingResponse(message.header.transactionId);
+        handleBindingResponse(message.header.transactionId);
         return PacketResult::drop;
     }
 
@@ -380,6 +385,7 @@ Ice::PacketResult Ice::handleDtls(const uint8_t* data, int size)
         }
         m_session = sessionPtr;
         session->setActiveIce(this);
+        reportRoundTripTime(); //< The first key frame goes out before the next check.
 
         m_dataChannel.openDataChannel("nx-channel", "");
 
@@ -493,9 +499,43 @@ void Ice::writeBatch(std::deque<nx::Buffer> mediaBuffers)
     sendNextBufferUnsafe();
 }
 
-void Ice::reportRoundTripTime(std::chrono::milliseconds value)
+nx::Buffer Ice::makeBindingRequest(const SessionDescription& session, int priority)
 {
-    if (m_stage != Stage::streaming)
+    SentBinding binding;
+    nx::Buffer result = buildControlledBindingRequest(
+        session.remoteUfrag,
+        session.id,
+        session.remotePwd,
+        priority,
+        session.tieBreaker,
+        &binding.transactionId);
+    binding.sinceSent.restart();
+    m_sentBindings.push_back(std::move(binding));
+    if (m_sentBindings.size() > kSentBindingLimit)
+        m_sentBindings.pop_front();
+    return result;
+}
+
+void Ice::handleBindingResponse(const nx::Buffer& transactionId)
+{
+    const auto binding = std::find_if(
+        m_sentBindings.begin(),
+        m_sentBindings.end(),
+        [&transactionId](const SentBinding& sent)
+        {
+            return sent.transactionId == transactionId;
+        });
+    if (binding == m_sentBindings.end())
+        return;
+
+    m_roundTripTime = binding->sinceSent.elapsed();
+    m_sentBindings.erase(binding);
+    reportRoundTripTime();
+}
+
+void Ice::reportRoundTripTime()
+{
+    if (m_stage != Stage::streaming || !m_roundTripTime)
         return;
 
     const auto session = m_session.lock();
@@ -507,8 +547,8 @@ void Ice::reportRoundTripTime(std::chrono::milliseconds value)
         "Session %1: the round trip time to %2 is %3",
         session->id(),
         iceRemoteAddress(),
-        value);
-    session->muxer()->setRoundTripTime(value);
+        *m_roundTripTime);
+    session->muxer()->setRoundTripTime(*m_roundTripTime);
 }
 
 aio::AbstractAioThread* Ice::getAioThread()
@@ -630,7 +670,10 @@ void Ice::writeDataChannelBinary(
         [this, data = std::move(data), deviceId, delivery]() mutable
         {
             const bool isWritten = m_dataChannel.writeBinary(
-                data.takeStdString(), /*streamId*/ -1, deviceId, delivery);
+                data.takeStdString(),
+                /*streamId*/ -1,
+                deviceId,
+                delivery);
             if (!isWritten)
                 stopUnsafe();
         });

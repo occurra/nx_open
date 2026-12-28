@@ -2,12 +2,15 @@
 
 #pragma once
 
+#include <chrono>
 #include <deque>
+#include <optional>
 
 #include <nx/network/aio/basic_pollable.h>
 #include <nx/network/aio/timer.h>
 #include <nx/network/stun/message_parser.h>
 #include <nx/network/stun/message_serializer.h>
+#include <nx/utils/elapsed_timer.h>
 
 #include "webrtc_datachannel.h"
 #include "webrtc_dtls.h"
@@ -61,7 +64,7 @@ public:
     virtual ~AbstractIceDelegate() = default;
 };
 
-class Ice: public AbstractDataChannelDelegate, public AbstractDtlsDelegate
+class NX_WEBRTC_API Ice: public AbstractDataChannelDelegate, public AbstractDtlsDelegate
 {
 protected:
     enum Stage
@@ -158,15 +161,14 @@ protected:
     /// integrity check, with its authenticated source address. Default no-op;
     /// IceUdp overrides it to learn a peer-reflexive address and retarget its
     /// responses and connectivity checks toward the peer's real source.
+    /// IceRelay answers it with a check of its own, to measure the round trip time.
     virtual void onPeerValidated(const nx::network::SocketAddress& /*peer*/) {}
 
-    /** Called for a binding success response, with the transaction id that it answers. */
-    virtual void onBindingResponse(const nx::Buffer& /*transactionId*/) {}
-
     /**
-     * Gives the round trip time of the path to the session, when this ice carries its media.
+     * Builds a connectivity check of ours toward the peer of session and remembers when it was
+     * made: the response of the peer gives the round trip time of the path.
      */
-    void reportRoundTripTime(std::chrono::milliseconds value);
+    nx::Buffer makeBindingRequest(const SessionDescription& session, int priority);
 
     void onBytesWritten(SystemError::ErrorCode errorCode, std::size_t bytesTransferred);
     void sendNextBufferUnsafe();
@@ -186,6 +188,10 @@ private:
     // Protocol related.
     Stage demuxMessageStage(const uint8_t* data, size_t size);
     PacketResult handleStun(const uint8_t* data, int size);
+    /** Measures the round trip time if transactionId is of a request of ours. */
+    void handleBindingResponse(const nx::Buffer& transactionId);
+    /** Gives m_roundTripTime to the session, when this ice carries its media. */
+    void reportRoundTripTime();
     PacketResult handleDtls(const uint8_t* data, int size);
     PacketResult handleSrtp(const uint8_t* data, int size);
     void sendStunError(const stun::Message& message);
@@ -232,7 +238,22 @@ protected:
 
     Stage m_stage = binding;
 
+    /** The last measured round trip time of the path to the peer. */
+    std::optional<std::chrono::milliseconds> m_roundTripTime;
+
 private:
+    /** A binding request that waits for its response. */
+    struct SentBinding
+    {
+        nx::Buffer transactionId;
+
+        /** Runs from the moment the request was sent. */
+        nx::utils::ElapsedTimer sinceSent;
+    };
+
+private:
+    /** The last binding requests, the oldest first. */
+    std::deque<SentBinding> m_sentBindings;
     std::weak_ptr<Session> m_session;
 };
 

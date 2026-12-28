@@ -42,6 +42,7 @@ protected:
     virtual void stopUnsafe() override final;
     virtual void asyncSendPacketUnsafe() override final;
     virtual nx::Buffer toSendBuffer(const char* data, int dataSize) const override final;
+    virtual void onPeerValidated(const nx::network::SocketAddress& peer) override final;
 
 private:
     void writeRelayPacket(const char* data, int size);
@@ -61,7 +62,9 @@ private:
     bool handleLongTermAuthorization(const stun::Message& message);
     bool handleRefresh(const stun::Message& message);
     bool handleTurnError(
-        const stun::Message& message, const char* stage, const std::function<void()>& resend);
+        const stun::Message& message,
+        const char* stage,
+        const std::function<void()>& resend);
     void connectCurrentEndpoint();
 
 private:
